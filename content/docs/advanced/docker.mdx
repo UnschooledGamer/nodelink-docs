@@ -70,21 +70,13 @@ You need Docker and Docker Compose. If you don't have them yet, get them from th
 
 <Tabs items={['Linux', 'Windows', 'macOS']}>
   <Tab value="Linux">
-    For Ubuntu/Debian, use the official Docker repository for the latest version:
-    
-    ```bash
-    # Add Docker's official GPG key
-    curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
-    
-    # Add Docker repository
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-    
-    # Install Docker Engine
-    sudo apt update
-    sudo apt install docker-ce docker-ce-cli containerd.io docker-compose-plugin
-    ```
-    
-    For other distributions, check the [official installation guide](https://docs.docker.com/engine/install/).
+    Install Docker Engine and the Compose plugin using Docker’s instructions for your distribution:
+
+    - [Ubuntu: install from the apt repository](https://docs.docker.com/engine/install/ubuntu/#install-using-the-apt-repository)
+    - [Debian: install from the apt repository](https://docs.docker.com/engine/install/debian/#install-using-the-apt-repository)
+    - [Other distributions](https://docs.docker.com/engine/install/)
+
+    Use the repository for your own distribution. Docker’s Ubuntu and Debian repositories are separate, even though both use apt. The installation includes the `docker-compose-plugin` package, which provides the `docker compose` command.
   </Tab>
   <Tab value="Windows">
     Download and install **Docker Desktop for Windows** from [docker.com](https://www.docker.com/products/docker-desktop/).
@@ -226,7 +218,7 @@ NODELINK_SERVER_PORT: "3000"      # Default NodeLink container port
 NODELINK_SERVER_PASSWORD: "youshallnotpass"  # Change this
 ```
 
-Keep `NODELINK_SERVER_HOST` set to `0.0.0.0` inside the container. Compose publishes `3000:3000` by default. To limit access to clients or a reverse proxy on the Docker host, use `127.0.0.1:3000:3000` under `ports` instead.
+Keep `NODELINK_SERVER_HOST` set to `0.0.0.0` inside the container. Compose publishes `3000:3000` by default. For access only from the Docker host, replace the existing `ports` entry with `"127.0.0.1:3000:3000"`. See [Firewall Configuration](#firewall-configuration) for other network layouts.
 
 </Accordion>
 
@@ -597,7 +589,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/audio.yourdomain.com/privkey.pem;
     
     location / {
-        proxy_pass http://localhost:3000;
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -612,7 +604,7 @@ server {
 }
 ```
 
-This example assumes Nginx runs on the Docker host. Bind the Compose host port to loopback if only Nginx needs it. If Nginx runs on the same Compose network, point it at `nodelink:3000` instead. The proxy forwards HTTP requests and WebSocket upgrades. Get SSL certificates from Let's Encrypt using certbot. It's free and automated.
+This example assumes Nginx runs on the Docker host. Bind the Compose host port to loopback if only Nginx needs it. If Nginx runs on the same Compose network, point it at `nodelink:3000` instead and remove NodeLink’s `ports` mapping. The proxy forwards HTTP requests and WebSocket upgrades. Get SSL certificates from Let's Encrypt using certbot. It's free and automated.
 
 ### Resource Limits
 
@@ -657,18 +649,13 @@ This optional check uses Node.js already installed in the image. If it fails thr
 
 ### Firewall Configuration
 
-If NodeLink runs on a remote server, allow incoming connections:
+Decide which clients should be able to reach NodeLink before you publish its port. The supplied `3000:3000` mapping publishes the port on all host interfaces by default. On Linux with Docker’s bridge networking, [ordinary UFW rules do not control Docker-published ports](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-and-ufw). A deny rule or the output of `ufw status` is not enough to demonstrate that a published port is private.
 
-```bash
-# UFW (Ubuntu/Debian)
-sudo ufw allow 3000/tcp
+- **Bot or reverse proxy on the Docker host:** replace the existing port mapping with `"127.0.0.1:3000:3000"` and connect to `127.0.0.1:3000` from that host. If a proxy serves external clients, publish only the proxy’s required ports, normally `443` and optionally `80` for redirects or certificate validation.
+- **Bot or reverse proxy on the same Compose network:** remove the NodeLink service’s `ports` mapping entirely and connect to `nodelink:3000`. Keep the proxy and NodeLink on the same network.
+- **Direct access from another host:** publish only on the intended interface and restrict the permitted client networks with firewall rules appropriate to your Docker setup or with an upstream firewall. Verify connectivity from both an allowed client and a client that should be blocked. Keep authentication enabled.
 
-# firewalld (CentOS/RHEL)
-sudo firewall-cmd --add-port=3000/tcp --permanent
-sudo firewall-cmd --reload
-```
-
-Only open ports you actually use. If NodeLink is behind a reverse proxy, you might only need to open 80/443 for the proxy and keep 3000 local-only.
+See Docker’s [port publishing guide](https://docs.docker.com/engine/network/port-publishing/) for bind-address behavior and caveats on older Docker Engine releases.
 
 ### Security Checklist
 
@@ -713,7 +700,7 @@ Common problems and fixes:
 
 ```yaml
 ports:
-  - "3001:3000"  # Use 3001 externally, 3000 internally
+  - "127.0.0.1:3001:3000"  # Keep this host-only; change the host port to 3001
 ```
 
 **Permission denied**: Docker doesn't have permission to bind the port or access volumes. On Linux, add your user to the docker group:
@@ -728,21 +715,17 @@ Log out and back in for the change to take effect.
 
 ### Can't Connect from Discord Bot
 
-First, verify NodeLink is accessible from outside the container:
+Test the same address and port the bot uses, from the bot’s host or network. For a remote deployment behind an HTTPS reverse proxy:
 
 ```bash
-curl --fail -H "Authorization: YOUR_NODELINK_PASSWORD" http://your-server-ip:3000/version
+curl --fail -H "Authorization: YOUR_NODELINK_PASSWORD" https://audio.yourdomain.com/version
 ```
 
-If this fails, check your firewall rules. If it succeeds but your bot still can't connect, verify the password matches between your bot config and `docker-compose.yml`.
+If the bot shares the Compose network, test `http://nodelink:3000/version` on that network. For a bot running directly on the Docker host with a loopback mapping, use `http://127.0.0.1:3000/version`.
 
-For remote servers, ensure the firewall allows incoming connections:
-
-```bash
-sudo ufw status
-```
-
-The port (default 3000) should be listed as allowed.
+- **Connection refused or timeout:** check the container status with `docker compose ps`, then confirm the proxy target, port mapping, or shared network. See [Firewall Configuration](#firewall-configuration) before opening a port.
+- **HTTP 401:** check that the bot’s password matches the configured NodeLink password.
+- **HTTP succeeds but the bot still fails to connect:** check the bot’s TLS setting and confirm the reverse proxy forwards WebSocket upgrades.
 
 ### High CPU Usage
 
