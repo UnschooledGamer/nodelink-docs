@@ -316,7 +316,7 @@ We replaced standard JSON serialization with a custom binary framing protocol ov
 The transition to a specialized architecture has yielded measurable improvements in both resource efficiency and signal processing speed.
 
 ### Runtime Environment and Efficiency Mode
-We have updated the official Docker deployment to **Node.js 25-alpine** to leverage recent V8 heap management and garbage collection optimizations. However, NodeLink remains fully compatible with **Node.js v20+** for manual installations.
+This release updated the Docker base image to take advantage of V8 heap management and garbage collection improvements. For a new installation, see the [current setup guide](/docs) for choosing a compatible Node.js LTS release, or check the Dockerfile for the release you intend to build.
 
 For resource-constrained environments, we have introduced **Worker Hibernation (Efficiency Mode)**. Processes idle for longer than the `hibernation.timeoutMs` threshold (default: 20 minutes) will:
 1.  Lower scheduling importance via `os.setPriority`.

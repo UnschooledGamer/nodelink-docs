@@ -965,7 +965,7 @@ Configuration for lyrics providers.
   }}
 />
 
-**Enabled providers in the example defaults:** YouTube, Genius, Musixmatch, Deezer, LRCLib, Letras.mus.br, Bilibili, Yandex Music, and Monochrome. Check the `lyrics` block in your release’s `config.ts` for the exact list and enable the providers you intend to use.
+**Enabled providers in the example defaults:** YouTube, Genius, Musixmatch, Deezer, LRCLib, Letras.mus.br, Bilibili, Yandex Music, and Monochrome. Check the `lyrics` block in your release’s `config.default.ts` for the exact list and enable the providers you intend to use.
 
 ---
 
@@ -1030,7 +1030,7 @@ Configuration for lyrics providers.
 
 ## Logging & Metrics
 
-If your release’s `config.ts` ships a root `metrics` block, set metrics options there. The compatibility loader migrates that block to `api.metrics`, so a nested-only edit can be overwritten. If your release ships only `api.metrics`, edit that block instead. See the [Prometheus guide](/docs/advanced/prometheus) for the scrape configuration.
+If your release’s `config.default.ts` has a root `metrics` block, use the same root block in your `config.ts`. The compatibility loader migrates that block to `api.metrics`, so a nested-only edit can be overwritten. If your release ships only `api.metrics`, edit that block instead. See the [Prometheus guide](/docs/advanced/prometheus) for the scrape configuration.
 
 <TypeTable
   type={{
