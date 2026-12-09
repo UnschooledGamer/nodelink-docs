@@ -25,14 +25,12 @@ Production metrics that matter:
 
 ## Quick setup
 
-<Callout type="warn" title="⚠️ Optional Dependency Required">
-Check the dependencies in the `package.json` for the release you installed. If your custom installation omitted `prom-client`, install it in the NodeLink project:
-
-```bash
-npm install prom-client
-```
-
-Without this package, NodeLink will throw an error if metrics are enabled in your configuration. You can disable metrics by setting `metrics.enabled: false` in your config file.
+<Callout type="info" title="Metrics dependencies vary by build">
+Use the metrics implementation shipped with your selected build. If its
+`package.json` lists `prom-client`, a standard installation already includes
+it. Restore the build's declared dependencies if a custom installation
+omitted it. Builds with NodeLink's built-in metrics registry do not need
+`prom-client`; enable metrics and scrape `/v4/metrics` directly.
 </Callout>
 
 <Steps>
@@ -4890,6 +4888,25 @@ This is not a worker p99 metric.
 
 Event loop lag p99 in seconds for the Node.js process exporting the metrics.
 Use it to monitor the exporter process, not to infer per-worker p99.
+
+### Source-worker runtime metrics (development builds)
+
+Builds with source-runtime metrics expose these series once a connected
+source worker reports a snapshot:
+
+- `nodelink_source_runtime_event_loop_delay_seconds{quantile="0.99"}`: p99
+  event loop delay for one source worker, in seconds. The worker resets its
+  histogram after each snapshot; it normally reports every two seconds.
+- `nodelink_source_runtime_memory_bytes{kind="rss"}`: resident memory in bytes
+  for the source-worker process, not combined playback-worker RSS.
+
+Do not compare source-worker p99 directly with the playback-worker p50 gauge
+or treat it as a whole-benchmark percentile. The exporter's own p99
+histogram resets when metrics are collected, so extra scrapes can change
+its measurement window.
+
+### Other worker metrics
+
 **`nodelink_worker_command_queue_length`**  
 Worker command queue length.
 
