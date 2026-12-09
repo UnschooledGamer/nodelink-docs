@@ -111,7 +111,9 @@ The REST API allows you to manage sessions, players, and resolve audio tracks. A
       </Accordion>
       <Accordion title="playlist">
         Contains playlist metadata and a list of tracks.
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
   "loadType": "playlist",
   "data": {
@@ -130,7 +132,9 @@ The REST API allows you to manage sessions, players, and resolve audio tracks. A
       </Accordion>
       <Accordion title="search">
         Contains a list of tracks found by the query.
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
   "loadType": "search",
   "data": [
@@ -222,7 +226,7 @@ curl -X GET "http://your-server.com/v4/loadtracks?identifier=ytsearch:never%20go
         Use `*rec` prefixes to fetch recommendations (e.g., `ytrec:videoId`, `sprec:seed_tracks=...`).
       </Accordion>
       <Accordion title="Local Files">
-        You can pass an absolute path (e.g., `C:\music\track.mp3`) or `local:relative/path.mp3` (resolved against `sources.local.basePath`).
+        Use `local:relative/path.mp3` or an absolute path inside `sources.local.basePath`. Paths refer to the machine or container running NodeLink.
       </Accordion>
     </Accordions>
   </ApiSection>
@@ -737,6 +741,51 @@ curl -X DELETE "http://your-server.com/v4/sessions/yourSessionId/players/yourGui
   </ApiSection>
 </ApiCard>
 
+## Player Groups
+
+Groups belong to a session. They let a client change membership or apply player updates to multiple guilds in that session. A group update is not atomic across guilds.
+
+<ApiCard name="List Groups" method="GET" url="/v4/sessions/{sessionId}/groups" description="Returns the groups in this session.">
+  <ApiSection title="Response">
+    Returns an array of group objects with `id`, `guildIds`, and `createdAt` (Unix time in milliseconds).
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="Create Group" method="POST" url="/v4/sessions/{sessionId}/groups" description="Creates a group, optionally with initial guilds.">
+  <ApiSection title="Example Body">
+```json
+{
+  "id": "lobby",
+  "guildIds": ["123456789012345678"]
+}
+```
+    Returns the created group with HTTP 201. Duplicate IDs return HTTP 409.
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="Get Group" method="GET" url="/v4/sessions/{sessionId}/groups/{groupId}" description="Returns a group or HTTP 404 if it does not exist." />
+
+<ApiCard name="Update Group" method="PATCH" url="/v4/sessions/{sessionId}/groups/{groupId}" description="Changes membership or applies playback settings to the group's players.">
+  <ApiSection title="Body Parameters">
+    <ApiSchema name="players.add" type="string[]" description="Guild IDs to add." />
+    <ApiSchema name="players.remove" type="string[]" description="Guild IDs to remove." />
+    <ApiSchema name="track" type="object | null" description="Track update; null stops playback." />
+    <ApiSchema name="position" type="number" description="Start position or seek target, in milliseconds." />
+    <ApiSchema name="endTime" type="number | null" description="End position, in milliseconds." />
+    <ApiSchema name="volume" type="number" description="Player volume, from 0 to 1000." />
+    <ApiSchema name="paused" type="boolean" description="Pause or resume the players." />
+    <ApiSchema name="filters" type="object" description="Player filters." />
+    <ApiSchema name="fading" type="object" description="Playback fading configuration." />
+    <ApiSchema name="loudnessNormalizer" type="boolean" description="Enable or disable loudness normalization." />
+    <ApiSchema name="ducking" type="boolean" description="Enable or disable audio ducking." />
+  </ApiSection>
+  <ApiSection title="Response">
+    Adds a `players` array of successful player states to the group object. Check the optional `errors` array for per-guild failures even when HTTP 200 is returned.
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="Delete Group" method="DELETE" url="/v4/sessions/{sessionId}/groups/{groupId}" description="Removes the group without destroying its players. Returns HTTP 204." />
+
 ## SponsorBlock
 
 <ApiCard name="GetSponsorBlock" method="GET" url="/v4/sessions/{sessionId}/players/{guildId}/sponsorblock" description="Returns the current SponsorBlock state for a player.">
@@ -1137,14 +1186,15 @@ curl -X PATCH "http://your-server.com/v4/workers" \
 <ApiCard name="GetVersion" method="GET" url="/version" description="Returns the plain text version of NodeLink. Note: This endpoint is at /version (not /v4/version) for Lavalink client compatibility.">
   <ApiSection title="Example Request">
 ```bash
-curl -X GET "http://your-server.com/version"
+curl -X GET "http://your-server.com/version" \
+     -H "Authorization: yourPassword"
 ```
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response (Plain Text)">
 ```text
-3.5.0
+3.9.0
 ```
       </Accordion>
     </Accordions>
@@ -1266,23 +1316,23 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": false,
-    "lang": "en",
-    "source": "genius",
+    "name": "original",
+    "provider": "genius",
     "lines": [
       {
         "text": "We're no strangers to love",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       },
       {
         "text": "You know the rules and so do I",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       },
       {
         "text": "A full commitment's what I'm thinking of",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       }
     ]
   }
@@ -1466,7 +1516,7 @@ curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0
 
 <ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Streams raw PCM audio for a track (if enabled).">
   <ApiSection title="Configuration">
-    Requires `enableLoadStreamEndpoint: true` in `config.ts`.
+    Requires enabling `api.enableLoadStreamEndpoint` in `config.ts`.
   </ApiSection>
   <ApiSection title="Query / Body Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="Base64 encoded track string." />
@@ -1568,7 +1618,9 @@ curl -X POST "http://your-server.com/v4/sessions/yourSessionId/players/yourGuild
   <ApiSection title="Response (201 Created)">
     <Accordions>
       <Accordion title="Example Response">
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
     "id": "835e8475f0a53815",
     "track": {
@@ -1595,7 +1647,9 @@ curl -X GET "http://your-server.com/v4/sessions/yourSessionId/players/yourGuildI
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response">
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
     "mixes": [
         {

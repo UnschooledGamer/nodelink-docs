@@ -42,11 +42,12 @@ NodeLink uses a **Cluster Architecture**. This means your plugin runs in multipl
     The heavy lifters. Each worker handles a subset of players, decoding audio, applying filters, and sending UDP packets.
     
     **Use this for:**
-    - Custom Audio Sources (Search & Resolve)
     - Custom Audio Filters (DSP)
     - Raw Audio Interceptors (PCM Manipulation)
   </Card>
 </div>
+
+When specialized source workers are enabled, NodeLink also initializes plugins with `context.type === "source-worker"`. Register a source in the context that performs your source work, not just the playback worker. For a setup without specialized source workers, test registration in the processes that resolve sources and open audio.
 
 ### Directory Structure
 
@@ -54,11 +55,11 @@ NodeLink uses a **Cluster Architecture**. This means your plugin runs in multipl
 NodeLink/
 └── plugins/
     └── my-plugin/
-        ├── package.json  (Required)
+        ├── package.json  (Optional for a local plugin)
         └── index.js      (Entry point)
 ```
 
-**`package.json`** is standard NPM format. `name`, `version`, and `main` are required.
+The [configured plugin entry](/docs/plugins#register-a-plugin) must have a name. For a local directory, the loader uses its `package.json` `main` when present, otherwise it tries `index.ts` then `index.js`. You can also configure a path to a file directly. The entry point must default-export a function that accepts `(nodelink, config, context)`.
 
 ---
 

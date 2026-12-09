@@ -62,29 +62,33 @@ When calling `/v4/loadtracks`, you can use these prefixes to search specific sou
 | `ytmsearch:` | YouTube Music | Music-only search |
 | `scsearch:` | SoundCloud | Track search |
 | `search:` | Unified | Search across `unifiedSearchSources` |
-| `spsearch:` | Spotify | Metadata search (mirrors to YouTube) |
-| `amsearch:` | Apple Music | Metadata search (mirrors to YouTube) |
+| `spsearch:` | Spotify | Metadata search; playback depends on a matching audio source |
+| `amsearch:` | Apple Music | Metadata search; playback depends on a matching audio source |
 | `dzsearch:` | Deezer | Direct audio search |
-| `tdsearch:` | Tidal | Metadata search (mirrors to YouTube) |
+| `dzisrc:` | Deezer | Look up a track by ISRC |
+| `tdsearch:` | Tidal | Metadata search; playback depends on a matching audio source |
 | `bcsearch:` | Bandcamp | Track search |
 | `admsearch:` | Audiomack | Track search |
 | `audiomack:` | Audiomack | Alias of `admsearch:` |
 | `gaanasearch:` | Gaana | Track search |
 | `jssearch:` | JioSaavn | Track search |
-| `lfsearch:` | Last.fm | Metadata search (mirrors to YouTube) |
+| `lfsearch:` | Last.fm | Metadata search; playback depends on a matching audio source |
 | `pdsearch:` | Pandora | Track search |
 | `vksearch:` | VK Music | Track search |
-| `mcsearch:` | Mixcloud | Track search |
+| `mcsearch:` | Mixcloud / Monochrome | Both declare this alias; the active provider depends on source registration |
 | `ncsearch:` | NicoVideo | Video search |
 | `nicovideo:` | NicoVideo | Alias of `ncsearch:` |
 | `bilibili:` | Bilibili | Video search |
-| `shsearch:` | Shazam | Metadata search (mirrors to YouTube) |
+| `shsearch:` | Shazam | Metadata search; playback depends on a matching audio source |
 | `szsearch:` | Shazam | Alias of `shsearch:` |
 | `ebox:` | Eternal Box | Infinite Jukebox search |
 | `jukebox:` | Eternal Box | Alias of `ebox:` |
 | `slsearch:` | Songlink | Aggregated search (Odesli) |
 | `qbsearch:` | Qobuz | Track search |
+| `qbisrc:` | Qobuz | Look up a track by ISRC |
 | `ymsearch:` | Yandex Music | Track search |
+| `ntsearch:` | NetEase | Track search when the source is available |
+| `ihsearch:` | iHeartRadio | Search when the source is available |
 | `ausearch:` | Audius | Track search |
 | `azsearch:` | Amazon Music | Track search |
 | `agsearch:` | Anghami | Track search |
@@ -134,6 +138,8 @@ Some sources can return recommended tracks when you use a `*rec` prefix.
 | `tdrec:` | Tidal | Recommendations by track id or search query |
 | `jsrec:` | JioSaavn | Recommendations by track id or search query |
 | `vkrec:` | VK Music | Recommendations (requires VK auth) |
+| `qbrec:` | Qobuz | Recommendations when the source is available |
+| `ymrec:` | Yandex Music | Recommendations when the source is available |
 
 <Callout type="info">
   Local files can be loaded by absolute path (e.g., `C:\music\track.mp3`) or with `local:` + a relative path from `sources.local.basePath`.

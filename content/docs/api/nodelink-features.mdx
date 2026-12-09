@@ -36,7 +36,9 @@ Features unique to NodeLink that extend beyond standard Lavalink compatibility.
     <Accordions>
       <Accordion title="MixStartedEvent">
         Emitted when a layer is successfully added and begins buffering.
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
     "op": "event",
     "type": "MixStartedEvent",
@@ -202,9 +204,13 @@ sponsorblock: {
   </ApiSection>
 </ApiCard>
 
+<Callout type="info" title="Preloading and crossfade are separate">
+  Setting `nextTrack` prepares a future track. Crossfade is configured separately under `playback.audio.crossfade` and is disabled in v3.9.0 defaults.
+</Callout>
+
 ## Enhanced Track Metadata
 
-<ApiCard name="Holo Tracks" method="CONFIG" url="enableHoloTracks" description="Automatically enriches tracks with comprehensive metadata when they start playing.">
+<ApiCard name="Holo Tracks" method="CONFIG" url="experimental.enableHoloTracks" description="Automatically enriches tracks with comprehensive metadata when they start playing.">
   <ApiSection title="Overview">
 When enabled in config.ts, NodeLink makes an additional API call to YouTube when a track starts, gathering rich metadata that would normally require multiple separate API calls. The enriched data includes channel information (name, subscribers, verified status), track details (views, publish date, keywords), media quality options, external links from the channel (Spotify, Instagram), and multiple thumbnail resolutions. All data is returned in the `pluginInfo` object with `type: "holo"` during the TrackStartEvent.
   </ApiSection>
@@ -212,12 +218,14 @@ When enabled in config.ts, NodeLink makes an additional API call to YouTube when
   <ApiSection title="Configuration">
 ```ts
 // config.ts
-enableHoloTracks: true
+experimental: {
+  enableHoloTracks: true
+}
 ```
 
 ```bash
 # Docker environment variable
-NODELINK_ENABLEHOLOTRACKS=true
+NODELINK_EXPERIMENTAL_ENABLEHOLOTRACKS=true
 ```
   </ApiSection>
 
@@ -330,7 +338,7 @@ Adds one extra YouTube API request per track start (100-300ms latency). Only wor
     "title": "Never Gonna Give You Up",
     "description": "1987 song by Rick Astley",
     "paragraphs": [
-      ""Never Gonna Give You Up" is the debut single recorded by English singer-songwriter Rick Astley...",
+      "Never Gonna Give You Up is the debut single recorded by English singer-songwriter Rick Astley...",
       "The song was a worldwide number-one hit, initially in the United Kingdom in 1987..."
     ],
     "url": "https://en.wikipedia.org/wiki/Never_Gonna_Give_You_Up",
@@ -389,14 +397,9 @@ Adds one extra YouTube API request per track start (100-300ms latency). Only wor
 
   <ApiSection title="Lyrics Sources">
 <Callout type="info" title="Source Priority">
-NodeLink automatically tries multiple sources in order until lyrics are found:
+NodeLink can try the track's own lyrics provider. It then tries the enabled providers in `lyrics.preferredSources` order, followed by the remaining loaded providers. For YouTube, captions can be used for timing alignment and can serve as a fallback.
 
-1. **YouTube Captions** - Synced, timestamped lyrics from captions
-2. **Musixmatch** - Large database of synced lyrics
-3. **LRCLib** - Open-source community synced lyrics
-4. **Genius** - Community-sourced plain text lyrics
-
-The `source` field in the response indicates which provider returned the lyrics.
+The `data.provider` field, when present, identifies the provider that returned the lyrics.
 </Callout>
   </ApiSection>
 
@@ -415,8 +418,8 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": true,
-    "lang": "en",
-    "source": "youtube",
+    "name": "original",
+    "provider": "youtube",
     "lines": [
       {
         "text": "♪ We're no strangers to love ♪",
@@ -444,23 +447,23 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": false,
-    "lang": "en",
-    "source": "genius",
+    "name": "original",
+    "provider": "genius",
     "lines": [
       {
         "text": "We're no strangers to love",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       },
       {
         "text": "You know the rules and so do I",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       },
       {
         "text": "A full commitment's what I'm thinking of",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       }
     ]
   }
@@ -556,7 +559,9 @@ This feature must be explicitly enabled in your configuration:
 
 ```ts
 // config.ts
-enableTrackStreamEndpoint: true
+api: {
+  enableTrackStreamEndpoint: true
+}
 ```
 </Callout>
   </ApiSection>
@@ -638,7 +643,9 @@ Enable the endpoint in config:
 
 ```ts
 // config.ts
-enableLoadStreamEndpoint: true
+api: {
+  enableLoadStreamEndpoint: true
+}
 ```
 </Callout>
   </ApiSection>
@@ -766,7 +773,9 @@ Beyond standard Lavalink stats, NodeLink includes `detailedStats` with granular 
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response">
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
   "players": 5,
   "playingPlayers": 3,
@@ -975,7 +984,8 @@ NodeLink supports selecting specific audio tracks for videos that contain multip
     To see this information, you must load the track using `loadTracks`.
 
 ```json
-"pluginInfo": {
+{
+  "pluginInfo": {
     "audioTracks": [
         {
             "id": "en",
@@ -990,6 +1000,7 @@ NodeLink supports selecting specific audio tracks for videos that contain multip
             "isAutoDubbed": true
         }
     ]
+  }
 }
 ```
 

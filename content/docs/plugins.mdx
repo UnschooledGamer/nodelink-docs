@@ -11,8 +11,28 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 NodeLink supports third-party plugins to add additional functionality such as custom audio sources, filters, WebSocket handling, and REST endpoints.
 
 <Callout type="info">
-  To install a plugin, typically you place the plugin folder into the `plugins/` directory of your NodeLink instance or install it via npm. Check each plugin's repository for specific installation instructions.
+  Copy a local plugin into `plugins/`, or install the npm package in the NodeLink project. Then register it in `config.ts` and restart NodeLink. Installing or copying a plugin alone does not enable it.
 </Callout>
+
+## Register a Plugin
+
+For a folder under `plugins/`, add a local entry:
+
+```ts
+plugins: [
+  { name: "nodelink-sample-plugin", source: "local", path: "nodelink-sample-plugin" }
+]
+```
+
+For an installed package, add an npm entry:
+
+```ts
+plugins: [
+  { name: "my-plugin", source: "npm", package: "your-installed-package" }
+]
+```
+
+If the plugin has options, put them in `pluginConfig` under the name you registered. Keep your existing plugin entries and follow the plugin's installation guide for any extra dependencies.
 
 ## Official & Community Plugins
 
@@ -32,7 +52,7 @@ Below is a list of known plugins developed by the community and the NodeLink tea
       <div className="text-xs text-fd-muted-foreground">
         By <span className="font-medium text-fd-foreground">1Lucas1apk</span>
       </div>
-      <a href="https://github.com/PerformanC/NodeLink/tree/main/plugins/@1lucas1apk/tunnel-cloudflared" target="_blank" className="text-xs font-bold hover:underline flex items-center gap-1">
+      <a href="https://github.com/PerformanC/NodeLink/tree/v3.9.0/plugins/@1lucas1apk/tunnel-cloudflared" target="_blank" className="text-xs font-bold hover:underline flex items-center gap-1">
         View Source ↗
       </a>
     </div>
@@ -50,7 +70,7 @@ Below is a list of known plugins developed by the community and the NodeLink tea
       <div className="text-xs text-fd-muted-foreground">
         By <span className="font-medium text-fd-foreground">NodeLink Team</span>
       </div>
-      <a href="https://github.com/PerformanC/NodeLink/tree/main/plugins/nodelink-sample-plugin" target="_blank" className="text-xs font-bold hover:underline flex items-center gap-1">
+      <a href="https://github.com/PerformanC/NodeLink/tree/v3.9.0/plugins/nodelink-sample-plugin" target="_blank" className="text-xs font-bold hover:underline flex items-center gap-1">
         View Source ↗
       </a>
     </div>

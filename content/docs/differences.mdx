@@ -80,8 +80,8 @@ curl "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQI...&lang=pt" \
   "loadType": "lyrics",
   "data": {
     "synced": true,
-    "lang": "en",
-    "source": "youtube",
+    "name": "original",
+    "provider": "youtube",
     "lines": [
       {
         "text": "♪ We're no strangers to love ♪",
@@ -104,18 +104,18 @@ curl "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQI...&lang=pt" \
   "loadType": "lyrics",
   "data": {
     "synced": false,
-    "lang": "en",
-    "source": "genius",
+    "name": "original",
+    "provider": "genius",
     "lines": [
       {
         "text": "We're no strangers to love",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       },
       {
         "text": "You know the rules and so do I",
-        "time": null,
-        "duration": null
+        "time": 0,
+        "duration": 0
       }
     ]
   }
@@ -223,21 +223,21 @@ curl "http://your-server.com/v4/connection" \
 
 <Callout type="info" title="Both Support Direct Streaming">
   **Lavalink** has `/youtube/stream/{videoId}` via YouTube plugin.  
-  **NodeLink** has `/v4/trackstream` for all sources.
+  **NodeLink** exposes `/v4/trackstream` for tracks whose source can resolve a stream.
 </Callout>
 
-Get direct streaming URLs and available formats for any track. Enable in config with `enableTrackStreamEndpoint: true`.
+Enable `api.enableTrackStreamEndpoint` in the config to request stream information. Available fields and whether playback needs a substitute source depend on the resolver.
 
 <Tabs items={['NodeLink', 'Lavalink']}>
   <Tab value="NodeLink">
 ```bash
-# Works with ANY source (YouTube, Spotify, Deezer, etc.)
-# Returns JSON with streaming URL and available formats
+# Example: request a YouTube format by itag
+# The resolver determines the response fields
 curl "http://your-server.com/v4/trackstream?encodedTrack=QAAAjQI...&itag=251" \
      -H "Authorization: yourPassword"
 ```
 
-NodeLink also supports raw PCM streaming via `/v4/loadstream` (enable with `enableLoadStreamEndpoint: true`) when you need direct audio bytes for recording or custom processing.
+NodeLink also supports raw PCM streaming via `/v4/loadstream` (enable with `api.enableLoadStreamEndpoint: true`) when you need direct audio bytes for recording or custom processing.
 
 **Response:**
 ```json
