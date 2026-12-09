@@ -52,7 +52,7 @@ Updates depend on how you installed NodeLink: rebuild a source checkout, or pull
 
 The NodeLink repository includes a production-ready Docker setup. No assembly required.
 
-We already built a multi-stage `Dockerfile` that compiles native modules in a build stage and copies only what's needed to the runtime stage. The result is a lean image optimized for size and security. The [v3.9.0 Compose file](https://github.com/PerformanC/NodeLink/blob/v3.9.0/docker-compose.yml) lists optional environment variables and sets a restart policy. The music and log mounts are examples you can enable. The supplied file does not define a health check.
+We already built a multi-stage `Dockerfile` that compiles native modules in a build stage and copies only what's needed to the runtime stage. The result is a lean image optimized for size and security. Use the `docker-compose.yml` from the same release tag as your checkout. It lists optional environment variables, shows the restart policy, and provides example music and log mounts. If your copy does not define a health check, see the [health check example](#health-checks).
 
 You don't need to piece this together yourself. You don't need to understand Docker internals. Just clone the repo, adjust the handful of settings that matter to you, and launch.
 
@@ -115,10 +115,10 @@ If both commands output version numbers, you're ready.
 
 ### Clone NodeLink
 
-Get the repository to your machine:
+Pick a stable release from [NodeLink releases](https://github.com/PerformanC/NodeLink/releases/latest). Replace `RELEASE_TAG` with the exact Git tag, including any leading `v`:
 
 ```bash
-git clone --branch v3.9.0 https://github.com/PerformanC/NodeLink.git
+git clone --branch RELEASE_TAG https://github.com/PerformanC/NodeLink.git
 cd NodeLink
 ```
 
@@ -318,7 +318,7 @@ NODELINK_LYRICS_MUSIXMATCH_ENABLED: "true"    # Synced lyrics (auto-obtains sign
 NODELINK_LYRICS_LRCLIB_ENABLED: "true"        # Open-source synced lyrics
 ```
 
-When you request lyrics through the API, NodeLink checks the track’s own provider where applicable. It then tries providers listed in `lyrics.preferredSources` before other enabled providers that loaded successfully. The preferred list is empty by default in v3.9.0. For YouTube tracks, captions can help align synced lyrics from another provider or be returned as a fallback.
+When you request lyrics through the API, NodeLink checks the track’s own provider where applicable. It then tries providers listed in `lyrics.preferredSources` before other enabled providers that loaded successfully. Check your release’s `config.ts` for the default preferred list. For YouTube tracks, captions can help align synced lyrics from another provider or be returned as a fallback.
 
 </Accordion>
 
@@ -332,7 +332,7 @@ NODELINK_METRICS_AUTHORIZATION_TYPE: "Bearer"
 NODELINK_METRICS_AUTHORIZATION_PASSWORD: ""  # Empty = use server password
 ```
 
-NodeLink v3.9.0 already includes `prom-client`; no separate install is needed for this image.
+If `prom-client` is listed in your release’s `package.json`, it is already installed by the supplied Dockerfile.
 
 The metrics endpoint becomes available at `/v4/metrics`. Point your Prometheus scraper at it. Get insights into audio frame delivery, memory usage, event loop lag, player counts, and more. See the [Prometheus documentation](/docs/advanced/prometheus) for dashboard examples.
 
@@ -365,7 +365,7 @@ NODELINK_LOGGING_FILE_ENABLED: "false"
 NODELINK_LOGGING_FILE_PATH: "logs"
 ```
 
-NodeLink v3.9.0 defaults to `debug`. This example sets `info` for quieter logs; use `debug` when troubleshooting. If you enable file logging, mount a volume to persist logs:
+This example sets `info` for quieter logs regardless of the release default; use `debug` when troubleshooting. If you enable file logging, mount a volume to persist logs:
 
 ```yaml
 volumes:
@@ -378,7 +378,7 @@ Logs will appear in the `logs` directory on your host machine.
 
 <Accordion title="Plugins Configuration">
 
-Use `NODELINK_PLUGINS` for the plugin list. Put plugin-specific options in `pluginConfig` in your `config.ts`. NodeLink v3.9.0 does not parse a JSON object from `NODELINK_PLUGINCONFIG`.
+Use `NODELINK_PLUGINS` for the plugin list. Put plugin-specific options in `pluginConfig` in your `config.ts`. Do not put the `pluginConfig` object in an environment variable; mount the config file.
 
 ```yaml
 # Load plugins (JSON array string)
@@ -475,12 +475,12 @@ Commands you'll use regularly:
 
 ## Using Pre-built Images
 
-To use a pre-built image, replace the service’s `build:` block with `image:`. Keep its port and environment settings. Use a tag verified in your registry; the v3.9.0 release workflow uses numeric Docker Hub tags:
+To use a pre-built image, replace the service’s `build:` block with `image:`. Keep its port and environment settings. Choose a published tag from [Docker Hub](https://hub.docker.com/r/performanc/nodelink/tags) and replace `IMAGE_TAG` with that exact tag. Git tags and image tags may differ. Remove the `build:` key if you want Compose to use the published image.
 
 ```yaml
 services:
   nodelink:
-    image: performanc/nodelink:3.9.0
+    image: performanc/nodelink:IMAGE_TAG
     # ... rest of your config ...
 ```
 
@@ -490,8 +490,8 @@ Available tags:
   <Card title="latest">
     A moving release tag. Pin a version or digest for repeatable deployments.
   </Card>
-  <Card title="3.9.0">
-    Specific version tags. Pin to a version for consistency. Useful when you want predictable behavior.
+  <Card title="Release tag or digest">
+    Use a verified release tag, or pin an image digest for an immutable deployment.
   </Card>
   <Card title="dev">
     Development builds follow the `dev` branch. Check the registry for availability and use release tags for production.
@@ -769,7 +769,7 @@ This usually indicates network issues or event loop blocking. Check frame statis
 curl http://localhost:3000/v4/stats -H "Authorization: yourPassword"
 ```
 
-Look at `frameStats`. If `deficit` is positive or `nulled` is increasing, audio is being dropped. The player update interval controls how often NodeLink sends player state, not how often it sends audio frames. To reduce player-update traffic, you can increase it from its v3.9.0 default of 2000 ms:
+Look at `frameStats`. If `deficit` is positive or `nulled` is increasing, audio is being dropped. The player update interval controls how often NodeLink sends player state, not how often it sends audio frames. To reduce player-update traffic, you can set it explicitly, for example to 3000 ms:
 
 ```yaml
 NODELINK_PLAYBACK_PLAYERUPDATEINTERVAL: "3000"
