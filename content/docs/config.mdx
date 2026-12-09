@@ -64,12 +64,12 @@ Settings related to worker clustering and auto-scaling behavior.
       default: 'true'
     },
     workers: {
-      description: 'Number of workers to spawn. 0 uses os.cpus().length.',
+      description: 'Maximum number of playback workers. A value of 0 uses os.cpus().length, which may not reflect a container CPU quota. The primary process and dedicated source workers are separate.',
       type: 'number',
       default: '0'
     },
     minWorkers: {
-      description: 'Minimum workers to keep alive to improve availability during bursts.',
+      description: 'Target number of playback workers at startup and minimum pool size during scale-down, bounded at startup by workers.',
       type: 'number',
       default: '1'
     },
@@ -154,27 +154,27 @@ Settings related to worker clustering and auto-scaling behavior.
 
 ### Scaling Configuration
 
-These settings control the `cluster.scaling` behavior.
+The playback autoscaler compares average worker cost with `maxPlayersPerWorker * scaleUpThreshold` when deciding to add a worker. It considers removing a worker only above `minWorkers`, when average cost is below 2 and a zero-cost worker has been idle past `idleWorkerTimeoutMs`. Worker cost is NodeLink’s load estimate, not container CPU usage.
 
 <TypeTable
   type={{
     maxPlayersPerWorker: {
-      description: 'Reference capacity for utilization calculation.',
+      description: 'Reference capacity used with scaleUpThreshold to calculate the scale-up cost threshold.',
       type: 'number',
       default: '20'
     },
     targetUtilization: {
-      description: 'Target utilization factor for scaling logic.',
+      description: 'Accepted configuration field; not used by the current playback autoscaler.',
       type: 'number',
       default: '0.7'
     },
     scaleUpThreshold: {
-      description: 'Utilization threshold (0.0 - 1.0) to trigger scaling up.',
+      description: 'Fraction of maxPlayersPerWorker used as the scale-up cost threshold.',
       type: 'number',
       default: '0.75'
     },
     scaleDownThreshold: {
-      description: 'Utilization threshold (0.0 - 1.0) to trigger scaling down.',
+      description: 'Accepted configuration field; not used by the current playback autoscaler. See the scale-down rule above.',
       type: 'number',
       default: '0.3'
     },
