@@ -27,7 +27,7 @@ Then you deploy to production and... it doesn't work. Wrong Node version. Missin
 
 Because you have better things to do than fight with package managers at 3 AM trying to get `sodium-native` to compile.
 
-Docker gives you instant setup where you don't need to manually install Node.js v22+. No hunting down build tools for native modules. No dependency resolution nightmares. Just pull the image and run. Your NodeLink instance lives in perfect isolation, in its own world where it can't interfere with your system and nothing can interfere with it. Clean slate every time you start it.
+You do not need Node.js or native build tools installed on the host. A pre-built image includes its own runtime; a source build uses the base image selected by that release’s Dockerfile. The Node.js version inside a container can differ from the LTS version on your host. If your deployment requires an LTS runtime, verify the image you plan to use against the [Node.js release schedule](https://nodejs.org/en/about/previous-releases). For a manual installation, follow the [Node.js LTS setup guide](/docs#prerequisites).
 
 Updates depend on how you installed NodeLink: rebuild a source checkout, or pull a new tag if your service uses a published image. See [Common Operations](#common-operations) for both methods.
 
@@ -318,7 +318,7 @@ NODELINK_LYRICS_MUSIXMATCH_ENABLED: "true"    # Synced lyrics (auto-obtains sign
 NODELINK_LYRICS_LRCLIB_ENABLED: "true"        # Open-source synced lyrics
 ```
 
-When you request lyrics through the API, NodeLink checks the track’s own provider where applicable. It then tries providers listed in `lyrics.preferredSources` before other enabled providers that loaded successfully. Check your release’s `config.ts` for the default preferred list. For YouTube tracks, captions can help align synced lyrics from another provider or be returned as a fallback.
+When you request lyrics through the API, NodeLink checks the track’s own provider where applicable. It then tries providers listed in `lyrics.preferredSources` before other enabled providers that loaded successfully. Check your release’s `config.default.ts` for the default preferred list. For YouTube tracks, captions can help align synced lyrics from another provider or be returned as a fallback.
 
 </Accordion>
 
@@ -465,8 +465,8 @@ Commands you'll use regularly:
     # Access container shell
     docker compose exec nodelink sh
     
-    # Run commands inside container
-    docker compose exec nodelink npm run --version
+    # Check the Node.js runtime in the running container
+    docker compose exec nodelink node --version
     ```
   </Tab>
 </Tabs>
