@@ -52,7 +52,9 @@ Updates depend on how you installed NodeLink: rebuild a source checkout, or pull
 
 The NodeLink repository includes a production-ready Docker setup. No assembly required.
 
-We already built a multi-stage `Dockerfile` that compiles native modules in a build stage and copies only what's needed to the runtime stage. The result is a lean image optimized for size and security. Use the `docker-compose.yml` from the same release tag as your checkout. It lists optional environment variables, shows the restart policy, and provides example music and log mounts. If your copy does not define a health check, see the [health check example](#health-checks).
+The multi-stage Dockerfile builds the image and copies the files needed at runtime. Use the `Dockerfile` and `docker-compose.yml` from the same Git tag or commit. The Compose file lists optional environment variables, the restart policy, and example music and log mounts. If your copy does not define a health check, see the [health check example](#health-checks).
+
+The [development Dockerfile](https://github.com/PerformanC/NodeLink/blob/dev/Dockerfile) builds TypeScript into `dist/`, removes development dependencies, and starts the compiled application with `npm run start:dist`. It uses a Node.js LTS base at the time of writing. Stable images built before that change use the runtime and startup command from their own release. Check the selected release’s Dockerfile and verify the image’s actual Node.js version with `docker compose exec nodelink node --version`.
 
 You don't need to piece this together yourself. You don't need to understand Docker internals. Just clone the repo, adjust the handful of settings that matter to you, and launch.
 
@@ -170,9 +172,7 @@ Build the image from source and start the service:
 docker compose up -d --build
 ```
 
-Docker will build the NodeLink image from the Dockerfile, compile native modules, install dependencies, and start the server. The `-d` flag runs it in detached mode (background).
-
-This takes a few minutes the first time while it builds the image. Subsequent starts are instant.
+Docker builds from the Dockerfile in your checkout and starts the service in the background. The first build downloads dependencies and can take a few minutes. For a published image, follow [Using Pre-built Images](#using-pre-built-images) instead of passing `--build`.
 
 </Step>
 
@@ -186,7 +186,7 @@ Check if NodeLink is responding:
 curl --fail -H "Authorization: YOUR_NODELINK_PASSWORD" http://127.0.0.1:3000/version
 ```
 
-Replace `YOUR_NODELINK_PASSWORD` with your configured password. On Windows PowerShell, use `curl.exe`. A successful response contains the version as plain text. If you do, NodeLink is running and ready to connect to your Discord bot.
+Replace `YOUR_NODELINK_PASSWORD` with your configured password. On Windows PowerShell, use `curl.exe`. A successful response confirms the running NodeLink version as plain text. For the build’s runtime and Git information, query the [authenticated `/v4/info` endpoint](/docs/api/rest#getinfo) with the same header. Older images and local builds may not include Git metadata.
 
 If something went wrong, check the logs:
 
@@ -467,30 +467,45 @@ Commands you'll use regularly:
 
 ## Using Pre-built Images
 
-To use a pre-built image, replace the service’s `build:` block with `image:`. Keep its port and environment settings. Choose a published tag from [Docker Hub](https://hub.docker.com/r/performanc/nodelink/tags) and replace `IMAGE_TAG` with that exact tag. Git tags and image tags may differ. Remove the `build:` key if you want Compose to use the published image.
+Choose the channel before selecting a tag:
+
+<Cards>
+  <Card title="Stable release">
+    Pick a non-prerelease from [GitHub Releases](https://github.com/PerformanC/NodeLink/releases), then find its corresponding tag on [Docker Hub](https://hub.docker.com/r/performanc/nodelink/tags) or in [GitHub Container Registry](https://github.com/PerformanC/NodeLink/pkgs/container/nodelink). Older releases may only be on Docker Hub. A Git tag can include a leading `v` even when the image tag does not.
+  </Card>
+  <Card title="Development build">
+    Use `dev` to follow development or choose a published `dev-SHORT_SHA` tag to test one commit. These images can include changes that have not reached a stable release.
+  </Card>
+  <Card title="Reproducible deployment">
+    Use the exact published release tag for normal upgrades, or pin its manifest digest for an immutable deployment. `latest`, `dev`, minor-series tags, and branch tags are moving references. Do not infer stability from `latest` or assume that a release tag exists on both registries.
+  </Card>
+</Cards>
+
+The [publishing workflow](https://github.com/PerformanC/NodeLink/blob/dev/.github/workflows/docker-image.yml) publishes to GitHub Container Registry and also to Docker Hub when its credentials are configured. The listed builds target Linux on AMD64 and ARM64. Check the selected tag and available platforms before switching registries:
+
+```bash
+docker buildx imagetools inspect performanc/nodelink:IMAGE_TAG
+# Or, if the tag is listed in GitHub Container Registry:
+docker buildx imagetools inspect ghcr.io/performanc/nodelink:IMAGE_TAG
+```
+
+Replace `IMAGE_TAG` with the exact tag you found. If the manifest is missing, choose a registry that lists that tag or build from the matching source checkout. Then remove the service’s `build:` block, set `image:`, and keep the existing ports, volumes, and environment. This example uses Docker Hub:
 
 ```yaml
 services:
   nodelink:
     image: performanc/nodelink:IMAGE_TAG
-    # ... rest of your config ...
+    # Keep your existing ports, volumes, and environment.
 ```
 
-Available tags:
+Pull and recreate the service, then [verify the running version](#verify-its-alive):
 
-<Cards>
-  <Card title="latest">
-    A moving release tag. Pin a version or digest for repeatable deployments.
-  </Card>
-  <Card title="Release tag or digest">
-    Use a verified release tag, or pin an image digest for an immutable deployment.
-  </Card>
-  <Card title="dev">
-    Development builds follow the `dev` branch. Check the registry for availability and use release tags for production.
-  </Card>
-</Cards>
+```bash
+docker compose pull nodelink
+docker compose up -d nodelink
+```
 
-Using pre-built images means faster deployments. No compile time. Just pull and run. The tradeoff is slightly larger images since they're built for multiple architectures.
+Use the same pull and recreate flow when changing image tags or digests. Manage Docker upgrades through Compose rather than relying on the application’s in-process updater.
 
 ---
 
