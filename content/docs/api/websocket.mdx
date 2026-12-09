@@ -700,6 +700,44 @@ NodeLink sends various events to keep clients informed about playback status, pl
   </ApiSection>
 </ApiCard>
 
+### Source Health Events
+
+These are instance-wide events in development builds with [source health](/docs/api/nodelink-features#source-health), not player or guild events. Handle unknown event types safely when using one client with different server builds.
+
+<ApiCard name="SourceHealthSnapshotEvent" method="EVENT" description="Current health records, sent after ready on a new or resumed session when tracking is enabled.">
+  <ApiSection title="Event Payload">
+```json
+{
+  "op": "event",
+  "type": "SourceHealthSnapshotEvent",
+  "sources": {},
+  "timestamp": 1780000000000
+}
+```
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="SourceHealthChangeEvent" method="EVENT" description="A source changed status, diagnostic reason, or recommended action.">
+  <ApiSection title="Event Payload">
+```json
+{
+  "op": "event",
+  "type": "SourceHealthChangeEvent",
+  "source": "youtube",
+  "previousStatus": "healthy",
+  "status": "unavailable",
+  "reason": "consecutive_failures",
+  "message": "Source failed 3 consecutive times.",
+  "recommendedAction": "use_fallback",
+  "timestamp": 1780000000500
+}
+```
+    A change can also include `latency` and `successRate`. Read `reason` and `recommendedAction` as nullable. A change does not replace the entire REST health record.
+  </ApiSection>
+</ApiCard>
+
+On resume, the snapshot comes **before** the queued events from the disconnected session. When rebuilding a health view from the snapshot, do not apply older changes over it. `sourceHealth.websocketNotifications` controls change notifications, not the initial snapshot. On a streaming-only instance with Discord players disabled, use the REST endpoint instead of relying on gateway events.
+
 ### Audio Mixer Events
 
 <ApiCard name="MixStartedEvent" method="EVENT" description="Emitted when a new mix layer is successfully added and begins buffering.">

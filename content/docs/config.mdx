@@ -230,6 +230,23 @@ The playback autoscaler compares average worker cost with `maxPlayersPerWorker *
 
 ---
 
+### Source Worker Lifecycle
+
+Development builds with provider lifecycle support use `cluster.specializedSourceWorker.lifecycle` to control when catalog-backed providers are prepared and disposed in the worker runtime. These are not playback worker counts, and providers without lifecycle descriptors can still initialize eagerly.
+
+| Setting | Shipped default | Behavior |
+| --- | --- | --- |
+| `pinned` | `[]` | Prepare these providers on startup and keep them warm rather than disposing them when idle. |
+| `prewarm` | `['*']` | Prepare all registered lifecycle providers on startup. Use a list of provider names to narrow the work, or `[]` for no speculative startup preparation other than pinned providers. |
+| `idleMs` | `300000` | Wait before disposing a warm, unpinned provider that has no active users. |
+| `maxPreparing` | `4` | Maximum simultaneous provider preparations per runtime. Requests take priority over work that is only prewarming. |
+| `maxPending` | `64` | Reject a new on-demand preparation when the preparation queue is already at this length. Requests can share work already pending for the same provider. |
+| `maxActivePerProvider` | `0` | Limit concurrent non-stream operations taking a lease on one provider; `0` leaves this limit off. |
+| `backoffMs` | `30000` | Delay the next preparation attempt after initialization fails. |
+| `minAvailableMemoryMb` | `0` | Pause speculative preparations below this amount of available memory; `0` leaves this guard off. It does not block on-demand preparation. |
+
+When dedicated source workers are enabled, playback workers do not use the configured prewarm or pinned lists. A cold provider may take longer on its first request. Active health probes skip providers that are not ready rather than warming them just to probe.
+
 ## Connection Health
 
 Monitors network health and connection quality for Discord voice.
@@ -924,6 +941,40 @@ Plays audio files hosted on Google Drive. Use the `gdsearch:` prefix or a direct
 />
 
 ---
+
+## Source Health Monitoring
+
+Available in development builds with [the source health API](/docs/api/nodelink-features#source-health). This top-level `sourceHealth` block is separate from Discord connection health.
+
+| Setting | Shipped default | Behavior |
+| --- | --- | --- |
+| `enabled` | `true` | Track and report source health. |
+| `observationWindowSize` | `50` | Number of latency samples retained per source. |
+| `minObservations` | `3` | Minimum number of observations before reporting latency statistics and considering a request failure rate. |
+| `idleThresholdMs` | `600000` | Base inactivity threshold; scheduled probing can extend it. |
+| `degradedLatencyThresholdMs` | `2500` | General high-latency threshold in milliseconds. |
+| `degradedJitterThresholdMs` | `800` | General high-jitter threshold in milliseconds. |
+| `relativeLatencyMultiplier` | `3` | Also compare recent latency against the provider’s learned baseline. |
+| `consecutiveFailureThreshold` | `3` | Number of consecutive ordinary failures that can mark a source unavailable. |
+| `failureRateThreshold` | `0.5` | Fraction of recorded failures at which the failure-rate rule can mark a source unavailable. |
+| `websocketNotifications` | `true` | Send change events; the initial snapshot is independent. |
+| `sources` | `{}` | Overrides keyed by provider name for thresholds, observation limits, circuit breaker settings, and change notifications. Probe scheduling is configured globally. |
+
+The effective latency/jitter defaults are higher for Spotify (5000/2000 ms) and YouTube (3500/1500 ms) when no different global value or provider override is supplied. To set an exact value for just one provider, use its entry under `sourceHealth.sources`.
+
+| Nested setting | Shipped default | Behavior |
+| --- | --- | --- |
+| `circuitBreaker.enabled` | `true` | Track circuit breaker state. The current development router does not use it to block provider requests. |
+| `circuitBreaker.resetTimeoutMs` | `30000` | Base cooldown before allowing a trial request. |
+| `circuitBreaker.maxResetTimeoutMs` | `300000` | Cap the calculated cooldown before jitter is added. |
+| `circuitBreaker.backoffMultiplier` | `2` | Multiplier for repeated trips. |
+| `circuitBreaker.halfOpenMaxAttempts` | `1` | Maximum trial requests during a half-open period. |
+| `activeProbes.enabled` | `true` | Enables the scheduled probe loop. |
+| `activeProbes.startupProbe` | `true` | Allows the probe runner to schedule a startup round when attached. |
+| `activeProbes.maxConcurrent` | `2` | Maximum simultaneous probes in one round. |
+| `activeProbes.intervalMs` | `120000` | Periodic interval in milliseconds. |
+
+Probes use eligible provider search or resolve tests; they do not play tracks. The set of eligible providers can change as source workers prepare or dispose providers, so probe candidates and health records are not the same list.
 
 ## Meanings
 

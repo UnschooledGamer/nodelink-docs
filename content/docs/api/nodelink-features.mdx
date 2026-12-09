@@ -680,6 +680,30 @@ curl --fail -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0
   </ApiSection>
 </ApiCard>
 
+## Source Health
+
+<Callout type="info">
+  Source health is available in development builds that include it. It is not part of the current stable API. In supported builds, check `sourceHealth.enabled` in [`GET /v4/info`](/docs/api/rest#getinfo) before relying on it.
+</Callout>
+
+<ApiCard name="GetSourceHealth" method="GET" url="/v4/sources/health" description="Inspect the health of audio providers on this NodeLink instance.">
+  <ApiSection title="Example Request">
+```bash
+curl --fail "http://localhost:3000/v4/sources/health" \
+  -H "Authorization: YOUR_NODELINK_PASSWORD"
+```
+  </ApiSection>
+  <ApiSection title="Reading the Response">
+    - `enabled` says whether tracking is enabled. A supported server with tracking disabled returns HTTP 200 with `enabled: false`, zero summary counts, and an empty `sources` map.
+    - `timestamp` is the snapshot time in Unix milliseconds. `summary` counts registered sources by status; `sources` maps names to individual diagnostics.
+    - Each source has a `status`: `unknown`, `idle`, `healthy`, `degraded`, `unavailable`, `rate_limited`, `restricted`, or `misconfigured`. Read `reason`, `message`, and `recommendedAction` as diagnostic hints. `unknown` or `idle` does not establish an outage.
+    - `latency` is a rolling sample in milliseconds (p50, p95, jitter, and average), omitted until there are enough samples. `successRate`, when present, is a rounded percentage of recorded requests, not a percentage over the latency window. `circuitBreaker` can be `CLOSED`, `OPEN`, or `HALF_OPEN`. Treat this as diagnostic state, not a guarantee that requests are blocked.
+    - `probe` reports scheduling and progress, including the interval, last and next run timestamps (which can be null), and current and next sources. It does not test every provider on demand.
+  </ApiSection>
+</ApiCard>
+
+Use this endpoint to distinguish a provider issue from an instance-wide outage. Provider operations and eligible lightweight probes contribute to health; this is not a test of Discord voice or end-to-end audio playback. For live changes, see [Source Health Events](/docs/api/websocket#source-health-events). For defaults and provider overrides, see [Source Health Monitoring](/docs/config#source-health-monitoring).
+
 ## Monitoring & Metrics
 
 <ApiCard name="Prometheus Metrics" method="GET" url="/v4/metrics" description="Detailed metrics in Prometheus format for monitoring and alerting.">
