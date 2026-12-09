@@ -1143,11 +1143,29 @@ curl -X GET "http://your-server.com/v4/metrics" \
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="GetWorkers" method="GET" url="/v4/workers" description="Returns worker metrics when cluster mode is enabled.">
+<ApiCard name="GetVersion" method="GET" url="/version" description="Returns the plain text version of NodeLink. Note: This endpoint is at /version (not /v4/version) for Lavalink client compatibility.">
+  <ApiSection title="Example Request">
+```bash
+curl -X GET "http://your-server.com/version" \
+     -H "Authorization: yourPassword"
+```
+  </ApiSection>
+  <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Response (Plain Text)">
+The response body is the running NodeLink version, with no JSON wrapper. Read it from the request above rather than assuming a particular release.
+      </Accordion>
+    </Accordions>
+  </ApiSection>
+</ApiCard>
+
+## Cluster & Management
+
+<ApiCard name="GetWorkers" method="GET" url="/v4/workers" description="Returns worker metrics, or an empty array when cluster mode is disabled.">
   <ApiSection title="Example Request">
 ```bash
 curl -X GET "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword"
+     -H "Authorization: <your NodeLink password>"
 ```
   </ApiSection>
   <ApiSection title="Response">
@@ -1173,24 +1191,31 @@ curl -X GET "http://your-server.com/v4/workers" \
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="PatchWorker" method="PATCH" url="/v4/workers" description="Terminates a worker process by id, clusterId, or pid.">
+<ApiCard name="PatchWorker" method="PATCH" url="/v4/workers" description="Terminates a worker process by id, clusterId, or pid. This requires cluster mode and an enabled PATCH endpoint.">
   <ApiSection title="Body">
     <ApiSchema name="code" type="string" required description="Patch code configured in cluster.endpoint.code." />
     <ApiSchema name="id" type="number" description="Worker unique id returned by GET /v4/workers." />
     <ApiSchema name="clusterId" type="number" description="Cluster worker id." />
     <ApiSchema name="pid" type="number" description="Worker process id." />
+    Send one selector from GetWorkers. Prefer the public `id` if you already
+    have it from that response.
+  </ApiSection>
+  <ApiSection title="Access">
+    PATCH accepts only loopback connections in the default configuration.
+    Keep this admin operation private. Use your server's configured
+    `cluster.endpoint.code` and treat it as a secret.
   </ApiSection>
   <ApiSection title="Example Request">
 ```bash
-curl -X PATCH "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword" \
+curl -X PATCH "http://127.0.0.1:3000/v4/workers" \
+     -H "Authorization: <your NodeLink password>" \
      -H "Content-Type: application/json" \
-     -d '{"code": "CAPYBARA", "id": 1}'
+     -d '{"code": "<your configured workers patch code>", "id": 1}'
 ```
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
-      <Accordion title="Success">
+      <Accordion title="Success (200)">
 ```json
 {
   "killed": true,
@@ -1204,79 +1229,33 @@ curl -X PATCH "http://your-server.com/v4/workers" \
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="GetVersion" method="GET" url="/version" description="Returns the plain text version of NodeLink. Note: This endpoint is at /version (not /v4/version) for Lavalink client compatibility.">
-  <ApiSection title="Example Request">
-```bash
-curl -X GET "http://your-server.com/version" \
-     -H "Authorization: yourPassword"
-```
-  </ApiSection>
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Response (Plain Text)">
-The response body is the running NodeLink version, with no JSON wrapper. Read it from the request above rather than assuming a particular release.
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-## Cluster & Management
-
-<ApiCard name="GetWorkers" isNew method="GET" url="/v4/workers" description="Returns detailed metrics and status for all active cluster workers.">
-  <ApiSection title="Example Request">
-```bash
-curl -X GET "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword"
-```
-  </ApiSection>
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Example Response">
-```json
-[
-  {
-    "id": 1,
-    "clusterId": 1,
-    "pid": 24560,
-    "stats": {
-      "players": 12,
-      "playingPlayers": 8
-    },
-    "health": true,
-    "uptime": 1200
-  }
-]
-```
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-<ApiCard name="Terminate Worker" isNew method="PATCH" url="/v4/workers" description="Forcefully terminates a worker process. Useful for recycling leaked processes or manual scaling.">
-  <ApiSection title="Body Parameters">
-    <ApiSchema name="code" type="string" required description="Security code configured in cluster.endpoint.code." />
-    <ApiSchema name="id" type="number" description="Internal worker ID." />
-    <ApiSchema name="clusterId" type="number" description="Cluster-specific worker ID." />
-    <ApiSchema name="pid" type="number" description="System Process ID." />
-  </ApiSection>
-  <ApiSection title="Example Request">
-```bash
-curl -X PATCH "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword" \
-     -H "Content-Type: application/json" \
-     -d '{"code": "ADMIN_PATCH_CODE", "pid": 24560}'
-```
-  </ApiSection>
-</ApiCard>
-
 ## YouTube Source Configuration
 
-<ApiCard name="Update Config" isNew method="PATCH" url="/v4/youtube/config" description="Updates the YouTube configuration (RefreshToken or VisitorData) in real-time without restarting the server.">
-  <ApiSection title="Body Parameters">
-    <ApiSchema name="refreshToken" type="string" description="New Google OAuth refresh token." />
-    <ApiSchema name="visitorData" type="string" description="Updated Visitor Data for poToken attestation." />
+Use these endpoints only on a trusted administrative connection over localhost
+or HTTPS. Keep real credentials out of URLs, command history, and shared logs.
+POST avoids putting the refresh token in the URL, but it does not prevent
+request-body logging. Before sending real credentials, verify that NodeLink
+and any proxy or client on the path do not record sensitive fields. Treat the
+returned access token as a secret too.
+
+<ApiCard name="Update Config" isNew method="PATCH" url="/v4/youtube/config" description="Updates the running YouTube source without restarting NodeLink.">
+  <ApiSection title="Body">
+    <ApiSchema name="refreshToken" type="string" description="New Refresh Token from Google OAuth." />
+    <ApiSchema name="visitorData" type="string" description="Visitor Data (poToken context)." />
   </ApiSection>
+
+  <ApiSection title="Example Request">
+```bash
+curl -X PATCH "http://127.0.0.1:3000/v4/youtube/config" \
+     -H "Authorization: <your NodeLink password>" \
+     -H "Content-Type: application/json" \
+     -d '{"refreshToken":"<your YouTube refresh token>","visitorData":"<your visitor data>"}'
+```
+  </ApiSection>
+
   <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Success (200)">
 ```json
 {
   "message": "YouTube configuration updated successfully.",
@@ -1284,12 +1263,84 @@ curl -X PATCH "http://your-server.com/v4/workers" \
   "fieldsUpdated": ["refreshToken", "visitorData"]
 }
 ```
+      </Accordion>
+      <Accordion title="Error (403)">
+```json
+{
+  "timestamp": 1733612345678,
+  "status": 403,
+  "error": "Forbidden",
+  "message": "Token validation failed...",
+  "path": "/v4/youtube/config"
+}
+```
+      </Accordion>
+    </Accordions>
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="OAuth" isNew method="POST" url="/v4/youtube/oauth" description="Exchange a Refresh Token for a valid Access Token.">
-  <ApiSection title="Body Parameters">
+<ApiCard name="Get Config" isNew method="GET" url="/v4/youtube/config" description="Checks the current configuration state and optionally validates the token.">
+  <ApiSection title="Query Parameters">
+    <ApiSchema name="validate" type="boolean" description="If true, performs a real-time validation check with Google." />
+  </ApiSection>
+
+  <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Standard Response">
+```json
+{
+  "refreshToken": "<masked refresh token>",
+  "visitorData": "<your visitor data>[hidden]",
+  "isConfigured": true,
+  "isValid": null
+}
+```
+      </Accordion>
+      <Accordion title="With Validation">
+```json
+{
+  "refreshToken": "<masked refresh token>",
+  "visitorData": null,
+  "isConfigured": true,
+  "isValid": true
+}
+```
+      </Accordion>
+    </Accordions>
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="OAuth" isNew method="POST / GET" url="/v4/youtube/oauth" description="Exchanges a YouTube refresh token for an access token.">
+  <ApiSection title="Body (POST)">
     <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
+  </ApiSection>
+
+  <ApiSection title="Query Parameters (GET, for compatibility)">
+    <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
+  </ApiSection>
+
+  <ApiSection title="Example Request (POST)">
+```bash
+curl -X POST "http://127.0.0.1:3000/v4/youtube/oauth" \
+     -H "Authorization: <your NodeLink password>" \
+     -H "Content-Type: application/json" \
+     -d '{"refreshToken": "<your YouTube refresh token>"}'
+```
+  </ApiSection>
+
+  <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Success (200)">
+```json
+{
+  "access_token": "<access token>",
+  "expires_in": 3599,
+  "scope": "https://www.googleapis.com/auth/youtube",
+  "token_type": "Bearer"
+}
+```
+      </Accordion>
+    </Accordions>
   </ApiSection>
 </ApiCard>
 
@@ -1932,124 +1983,5 @@ These filters are unique to NodeLink, built from scratch with custom DSP impleme
   <ApiSection title="Parameters">
     <ApiSchema name="depth" type="number" description="Effect depth (0.0 to 1.0)" />
     <ApiSchema name="rate" type="number" description="Modulation rate in Hz" />
-  </ApiSection>
-</ApiCard>
-
-## YouTube Source Configuration
-
-<ApiCard name="Update Config" isNew method="PATCH" url="/v4/youtube/config" description="Updates the YouTube configuration (RefreshToken or VisitorData) in real-time.">
-  <ApiSection title="Body">
-    <ApiSchema name="refreshToken" type="string" description="New Refresh Token from Google OAuth." />
-    <ApiSchema name="visitorData" type="string" description="Visitor Data (poToken context)." />
-  </ApiSection>
-
-  <ApiSection title="Example Request">
-```bash
-curl -X PATCH "http://your-server.com/v4/youtube/config" \
-     -H "Authorization: yourPassword" \
-     -H "Content-Type: application/json" \
-     -d '{"refreshToken":"1//0gN...","visitorData":"Cgt..."}'
-```
-  </ApiSection>
-
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Success (200)">
-```json
-{
-  "message": "YouTube configuration updated successfully.",
-  "workersUpdated": 4,
-  "fieldsUpdated": ["refreshToken", "visitorData"]
-}
-```
-      </Accordion>
-      <Accordion title="Error (403)">
-```json
-{
-  "timestamp": 1733612345678,
-  "status": 403,
-  "error": "Forbidden",
-  "message": "Token validation failed...",
-  "path": "/v4/youtube/config"
-}
-```
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-<ApiCard name="Get Config" isNew method="GET" url="/v4/youtube/config" description="Checks the current configuration state and optionally validates the token.">
-  <ApiSection title="Query Parameters">
-    <ApiSchema name="validate" type="boolean" description="If true, performs a real-time validation check with Google." />
-  </ApiSection>
-
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Standard Response">
-```json
-{
-  "refreshToken": "1//0h_Y...[hidden]",
-  "visitorData": "Cgt...[hidden]",
-  "isConfigured": true,
-  "isValid": null
-}
-```
-      </Accordion>
-      <Accordion title="With Validation">
-```json
-{
-  "refreshToken": "1//0h_Y...[hidden]",
-  "visitorData": null,
-  "isConfigured": true,
-  "isValid": true
-}
-```
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-<ApiCard name="OAuth" isNew method="POST / GET" url="/v4/youtube/oauth" description="Exchange a Refresh Token for an Access Token. Useful for debugging or external use.">
-  <ApiSection title="Methods Supported">
-    <ApiSchema name="refreshToken" type="string" required description="Required for POST via body, or GET via query parameter." />
-  </ApiSection>
-  
-  <ApiSection title="Body (POST)">
-    <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
-  </ApiSection>
-
-  <ApiSection title="Query Parameters (GET)">
-    <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
-  </ApiSection>
-
-  <ApiSection title="Example Request (POST)">
-```bash
-curl -X POST "http://your-server.com/v4/youtube/oauth" \
-     -H "Authorization: yourPassword" \
-     -H "Content-Type: application/json" \
-     -d '{"refreshToken": "..."}'
-```
-  </ApiSection>
-
-  <ApiSection title="Example Request (GET)">
-```bash
-curl -X GET "http://your-server.com/v4/youtube/oauth?refreshToken=..." \
-     -H "Authorization: yourPassword"
-```
-  </ApiSection>
-
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Success (200)">
-```json
-{
-  "access_token": "ya29.a0...",
-  "expires_in": 3599,
-  "scope": "https://www.googleapis.com/auth/youtube",
-  "token_type": "Bearer"
-}
-```
-      </Accordion>
-    </Accordions>
   </ApiSection>
 </ApiCard>
