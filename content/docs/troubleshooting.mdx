@@ -28,7 +28,7 @@ Here are specific errors you might encounter in your console or logs, and exactl
   
   Another application (or a zombie instance of NodeLink) is already running on the port you configured.
   
-  *   **Linux/Mac:** Run `lsof -i :3000` to see what's using it, then `kill -9 <PID>`.
+  *   **Linux/Mac:** Run `lsof -i :3000` to identify the process. Stop it through its service manager or send a normal termination signal if it is safe to stop. Use a force kill only as a last resort.
   *   **Windows:** Use Task Manager or `netstat -ano | findstr :3000`.
   *   **Alternative:** Change `server.port` in your `config.ts`.
 </TroubleshootingCard>
@@ -167,7 +167,7 @@ Here are specific errors you might encounter in your console or logs, and exactl
 >
   NodeLink evolves fast. If you updated the server but forgot to update your `config.ts`, you might be missing critical settings.
   
-  Always check the `config.default.ts` file in the root directory after an update. It contains the source of truth for all available options. If an option says it doesn't exist, it probably just needs to be copied over.
+  Compare your file with `config.default.ts` from the **same NodeLink release**. NodeLink merges the user config over defaults and migrates known legacy fields at startup. Check the startup log for the loaded file and the effective setting before copying values or replacing a working configuration.
 </TroubleshootingCard>
 
 ## Connection & Network

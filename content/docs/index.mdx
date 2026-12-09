@@ -62,7 +62,7 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
   <Step>
     ### Prerequisites
     
-    Before we start, make sure you have **Node.js (v22+)** and **Git** installed.
+    Before we start, make sure you have **Node.js 22.22.2 or later** (Node.js 24 LTS recommended) and **Git** installed. Check your installed version with `node --version`. These instructions target NodeLink v3.9.0.
     
     <Tabs items={['Windows', 'Linux', 'macOS']}>
       <Tab value="Windows">
@@ -100,7 +100,7 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
     Bring the project to your machine.
     
     ```bash
-    git clone https://github.com/PerformanC/NodeLink.git
+    git clone --branch v3.9.0 https://github.com/PerformanC/NodeLink.git
     cd NodeLink
     ```
   </Step>
@@ -130,6 +130,7 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
         ```bash
         bun install
         ```
+        This installs dependencies with Bun. The startup commands below still use Node.js; use `bun run start:bun` if you want to run NodeLink with Bun.
       </Tab>
     </Tabs>
   </Step>
@@ -173,7 +174,7 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
   <Card title="Configuration" href="/docs/config">
     Tweak the engine. Configure your sources, filters, and limits.
   </Card>
-  <Card title="API Reference" href="/docs/API">
+  <Card title="API Reference" href="/docs/api">
     For the curious minds who want to see the raw endpoints.
   </Card>
 </Cards>

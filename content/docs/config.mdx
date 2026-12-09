@@ -32,15 +32,20 @@ Core settings for the server instance.
       default: '"youshallnotpass"'
     },
     useBunServer: {
-      description: 'Set to true to use Bun.serve websocket implementation.',
+      description: 'Selects Bun.serve when NodeLink runs under Bun. Has no effect under Node.js.',
+      type: 'boolean',
+      default: 'true'
+    },
+    cors: {
+      description: 'Enables HTTP CORS handling for browser clients.',
       type: 'boolean',
       default: 'false'
     }
   }}
 />
 
-<Callout type="warn" title="Experimental Feature">
-  `useBunServer` is currently experimental. Use with caution in production environments.
+<Callout type="info" title="Runtime selection">
+  This setting does not start Bun. Use `bun run start:bun` to run NodeLink under Bun; `npm run start` runs Node.js.
 </Callout>
 
 ---
@@ -54,7 +59,7 @@ Settings related to worker clustering and auto-scaling behavior.
 <TypeTable
   type={{
     enabled: {
-      description: 'Activates clustering mode. Can also be set via env CLUSTER_ENABLED.',
+      description: 'Enables clustering. The legacy CLUSTER_ENABLED=true forces it on; setting that variable to false does not override an enabled config.',
       type: 'boolean',
       default: 'true'
     },
@@ -330,17 +335,17 @@ Configuration for audio quality, updates, and playback behavior.
       description: 'Configuration for smooth volume transitions (track start/end/stop/seek/ducking).',
       type: 'object'
     },
-    enableHoloTracks: {
+    'experimental.enableHoloTracks': {
       description: 'Enables HoloTracks functionality.',
       type: 'boolean',
       default: 'false'
     },
-    enableTrackStreamEndpoint: {
+    'api.enableTrackStreamEndpoint': {
       description: 'Enables the /v4/trackstream endpoint.',
       type: 'boolean',
       default: 'false'
     },
-    enableLoadStreamEndpoint: {
+    'api.enableLoadStreamEndpoint': {
       description: 'Enables the /v4/loadstream endpoint (raw PCM stream).',
       type: 'boolean',
       default: 'false'
@@ -391,12 +396,12 @@ Configuration for receiving Discord voice frames over a dedicated WebSocket.
 
 <TypeTable
   type={{
-    'voiceReceive.enabled': {
+    'playback.voiceReceive.enabled': {
       description: 'If true, enables /v4/websocket/voice/:guildId streaming.',
       type: 'boolean',
       default: 'false'
     },
-    'voiceReceive.format': {
+    'playback.voiceReceive.format': {
       description: 'Audio format for frames (opus or pcm_s16le).',
       type: 'string',
       default: '"opus"'
@@ -935,6 +940,13 @@ Configuration for lyrics providers.
     'youtube.enabled': { type: 'boolean', default: 'true' },
     'genius.enabled': { type: 'boolean', default: 'true' },
     'musixmatch.enabled': { type: 'boolean', default: 'true' },
+    preferredSources: {
+      description: 'Ordered provider preferences for fallback. An empty list uses the loaded provider order.',
+      type: 'string[]',
+      default: '[]'
+    },
+    'deezer.enabled': { type: 'boolean', default: 'true' },
+    'monochrome.enabled': { type: 'boolean', default: 'true' },
     'musixmatch.signatureSecret': {
       description: 'Optional signature secret override.',
       type: 'string',
@@ -953,7 +965,7 @@ Configuration for lyrics providers.
   }}
 />
 
-**Supported Providers:** YouTube, Genius, Musixmatch, LRCLib, Letras.mus.br, Bilibili, Yandex Music, Apple Music.
+**Providers enabled in the v3.9.0 defaults:** YouTube, Genius, Musixmatch, Deezer, LRCLib, Letras.mus.br, Bilibili, Yandex Music, and Monochrome.
 
 ---
 
@@ -1018,6 +1030,8 @@ Configuration for lyrics providers.
 
 ## Logging & Metrics
 
+In v3.9.0, set metrics options in the root `metrics` block of `config.ts`. The loader migrates that compatibility block to `api.metrics`; a nested-only edit can be overwritten. See the [Prometheus guide](/docs/advanced/prometheus) for the scrape configuration.
+
 <TypeTable
   type={{
     'logging.level': {
@@ -1060,6 +1074,11 @@ Configuration for lyrics providers.
     'metrics.authorization.type': {
       type: 'string',
       default: '"Bearer"'
+    },
+    'metrics.authorization.username': {
+      description: 'Username for Basic authentication.',
+      type: 'string',
+      default: '"admin"'
     },
     'metrics.authorization.password': {
       description: 'If empty, falls back to server.password.',
