@@ -118,7 +118,11 @@ We built a complete dashboard template for quick deployment.
 
 ### What's included
 
-Real-time audio health with active players, frame rates, and CPU load. Memory anatomy showing RSS vs heap vs external buffers. V8 heap space breakdown for new, old, code, and large objects. Event loop lag percentiles and GC pause heatmap. Comparison of reported sent and expected frames, and tracking of nulled frames and deficit.
+Real-time audio health with active players, frame rates, and CPU load. Process memory panels show RSS, heap, and external buffers; worker memory panels show V8 heap only. V8 heap space breakdown for new, old, code, and large objects. Exporter event loop lag percentiles and a GC pause heatmap. Comparison of reported sent and expected frames, and tracking of nulled frames and deficit.
+
+The worker panels match healthy workers by scrape target (`job` and
+`instance`) as well as worker ID and PID. Keep a unique target identity if
+you relabel targets: two containers can report the same ID and PID.
 
 ### Import to Grafana
 
@@ -525,7 +529,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
           "refId": "A"
         }
       ],
-      "title": "\ud83d\udc0c Loop Lag P99",
+      "title": "\ud83d\udc0c Exporter Event Loop Lag P99",
       "type": "gauge"
     },
     {
@@ -1217,8 +1221,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_players{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} (PID {{worker_pid}})",
+          "expr": "nodelink_worker_players{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} (PID {{worker_pid}})",
           "refId": "A"
         }
       ],
@@ -1307,8 +1311,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "(nodelink_worker_cpu_load{job=~\"$job\"} * 100) * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} CPU",
+          "expr": "(nodelink_worker_cpu_load{job=~\"$job\"} * 100) and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} CPU",
           "refId": "A"
         }
       ],
@@ -1392,8 +1396,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_memory_used_bytes{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} Used",
+          "expr": "nodelink_worker_memory_used_bytes{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} Heap Used",
           "refId": "A"
         },
         {
@@ -1401,12 +1405,12 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_memory_allocated_bytes{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} Allocated",
+          "expr": "nodelink_worker_memory_allocated_bytes{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} Heap Allocated",
           "refId": "B"
         }
       ],
-      "title": "\ud83d\udcbe Worker Memory Usage",
+      "title": "\ud83d\udcbe Worker V8 Heap",
       "type": "timeseries"
     },
     {
@@ -1479,7 +1483,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "uid": "$datasource"
           },
           "expr": "nodelink_worker_health{job=~\"$job\"} == 1",
-          "legendFormat": "Worker {{worker_id}}",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}}",
           "refId": "A"
         }
       ],
@@ -1562,8 +1566,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_uptime_seconds{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}}",
+          "expr": "nodelink_worker_uptime_seconds{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}}",
           "refId": "A"
         }
       ],
@@ -2526,7 +2530,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
           "refId": "D"
         }
       ],
-      "title": "\ud83d\udc0c Event Loop Lag (Percentiles)",
+      "title": "\ud83d\udc0c Exporter Event Loop Lag (Percentiles)",
       "type": "timeseries"
     },
     {
@@ -4692,7 +4696,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_players{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "expr": "nodelink_total_workers{job=~\"$job\"}",
+          "legendFormat": "{{job}} / {{instance}}",
           "refId": "A"
         }
       ],
@@ -4868,14 +4873,23 @@ Number of players per worker.
 Number of playing players per worker.
 
 **`nodelink_worker_memory_used_bytes`**  
-Worker memory used in bytes.
+V8 heap used by the worker in bytes (`heapUsed`), not process RSS.
 
 **`nodelink_worker_memory_allocated_bytes`**  
-Worker memory allocated in bytes.
+V8 heap allocated for the worker in bytes (`heapTotal`), not process RSS.
 
 **`nodelink_worker_cpu_load`**  
 Worker CPU load.
 
+**`nodelink_worker_event_loop_lag_ms`**
+
+Worker event loop lag p50 in milliseconds, reported in the worker heartbeat.
+This is not a worker p99 metric.
+
+**`nodejs_eventloop_lag_p99_seconds`**
+
+Event loop lag p99 in seconds for the Node.js process exporting the metrics.
+Use it to monitor the exporter process, not to infer per-worker p99.
 **`nodelink_worker_command_queue_length`**  
 Worker command queue length.
 
