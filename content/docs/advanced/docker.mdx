@@ -417,6 +417,14 @@ volumes:
 
 Commands you'll use regularly:
 
+### Cache During Updates
+
+[Compose recreates the container](https://docs.docker.com/reference/cli/docker/compose/up/) when the image or service configuration changes. It keeps data on persistent mounts, not files written only inside the old container. The supplied Compose file leaves the optional `./.cache:/app/.cache` bind mount commented out.
+
+- **Start with an empty cache:** Leave the mount disabled if rebuilding the cache after recreation is fine.
+- **Keep the cache across updates:** Enable the optional mount for this instance. Mounting an empty directory does not copy the old container's cache into it. Keep the directory and any backups private: cache files can contain credentials. Don't share it between instances or commit it to Git.
+- **Keep a warm cache for rollback:** If the new build changes the cache format, stop NodeLink and take a protected copy of the entire cache directory before starting the new build. Switching back to the earlier image does not undo the cache migration. Use the pre-upgrade copy with the earlier build, or let it rebuild an empty cache.
+
 <Tabs items={['Start/Stop', 'Logs', 'Updates', 'Shell Access']}>
   <Tab value="Start/Stop">
     ```bash
@@ -512,7 +520,7 @@ services:
     # Keep your existing ports, volumes, and environment.
 ```
 
-Pull and recreate the service, then [verify the running version](#verify-its-alive):
+Before updating an existing service, check [Cache During Updates](#cache-during-updates). Pull and recreate the service, then [verify the running version](#verify-its-alive):
 
 ```bash
 docker compose pull nodelink
