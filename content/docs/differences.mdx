@@ -223,10 +223,10 @@ curl "http://your-server.com/v4/connection" \
 
 <Callout type="info" title="Both Support Direct Streaming">
   **Lavalink** has `/youtube/stream/{videoId}` via YouTube plugin.  
-  **NodeLink** exposes `/v4/trackstream` for tracks whose source can resolve a stream.
+  **NodeLink** exposes `/v4/loadstream` for audio bytes and `/v4/trackstream` for provider URLs.
 </Callout>
 
-Enable `api.enableTrackStreamEndpoint` in the config to request stream information. Available fields and whether playback needs a substitute source depend on the resolver.
+Enable `api.enableTrackStreamEndpoint` to request a provider URL and stream metadata as JSON. The response is not an audio body. Available fields and whether playback needs a substitute source depend on the resolver.
 
 <Tabs items={['NodeLink', 'Lavalink']}>
   <Tab value="NodeLink">
@@ -237,9 +237,7 @@ curl "http://your-server.com/v4/trackstream?encodedTrack=QAAAjQI...&itag=251" \
      -H "Authorization: yourPassword"
 ```
 
-NodeLink also supports raw PCM streaming via `/v4/loadstream` (enable with `api.enableLoadStreamEndpoint: true`) when you need direct audio bytes for recording or custom processing.
-
-**Response:**
+**Example JSON response from TrackStream:**
 ```json
 {
   "url": "https://[...].googlevideo.com/videoplayback?...",
@@ -265,6 +263,8 @@ curl "http://your-server.com/youtube/stream/{videoId}" \
 ```
   </Tab>
 </Tabs>
+
+When you need audio bytes from NodeLink, enable `api.enableLoadStreamEndpoint` and use [LoadStream](/docs/api/rest#loadstream). The stable endpoint returns raw PCM.
 
 **Use cases:**
 - Getting direct streaming URLs for custom players

@@ -1530,7 +1530,13 @@ curl -X GET "http://your-server.com/v4/meaning?encodedTrack=QAAAAAMARFJpY2sgQXN0
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Directly streams the track audio (if enabled).">
+<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Resolves a provider stream URL and returns JSON metadata.">
+  <ApiSection title="Configuration">
+    Enable `api.enableTrackStreamEndpoint` in `config.ts`. This endpoint returns
+    JSON, not an audio body or a redirect. Available fields depend on the
+    provider and resolver. Use [LoadStream](#loadstream) to receive audio bytes
+    from NodeLink itself.
+  </ApiSection>
   <ApiSection title="Query Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="The base64 encoded track." />
     <ApiSchema name="itag" type="number" description="Target specific YouTube itag." />
@@ -1544,7 +1550,7 @@ curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
-      <Accordion title="Example Response">
+      <Accordion title="Example Response (YouTube)">
 ```json
 {
   "url": "https://[CENSORED].googlevideo.com/videoplayback?expire=[CENSORED]&ei=[CENSORED]&ip=[CENSORED]&id=[CENSORED]&itag=251&source=youtube&requiressl=yes...",
@@ -1584,7 +1590,7 @@ curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Streams raw PCM audio for a track (if enabled).">
+<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Returns audio bytes in the HTTP response without a Discord voice connection.">
   <ApiSection title="Configuration">
     Requires enabling `api.enableLoadStreamEndpoint` in `config.ts`.
   </ApiSection>
@@ -1595,18 +1601,18 @@ curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0
     <ApiSchema name="t" type="number" description="Alias of position (milliseconds)." />
     <ApiSchema name="filters" type="object | string" description="JSON filters object (query can be JSON string)." />
   </ApiSection>
-  <ApiSection title="Example Request (GET)">
+  <ApiSection title="Stable PCM Example (GET)">
 
 ```bash
-curl -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
+curl --fail -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
      -H "Authorization: yourPassword" \
      --output track.pcm
 ```
   </ApiSection>
-  <ApiSection title="Example Request (POST)">
+  <ApiSection title="Stable PCM Example (POST)">
 
 ```bash
-curl -X POST "http://your-server.com/v4/loadstream" \
+curl --fail -X POST "http://your-server.com/v4/loadstream" \
      -H "Authorization: yourPassword" \
      -H "Content-Type: application/json" \
      -d '{"encodedTrack":"QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA","volume":120,"filters":{"equalizer":[{"band":0,"gain":0.2}]}}' \
@@ -1616,9 +1622,21 @@ curl -X POST "http://your-server.com/v4/loadstream" \
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Audio Stream">
-        Returns a raw PCM stream with `Content-Type: audio/l16;rate=48000;channels=2`.
+        The stable endpoint returns raw PCM with `Content-Type: audio/l16;rate=48000;channels=2`.
       </Accordion>
     </Accordions>
+  </ApiSection>
+  <ApiSection title="Development Builds">
+    Builds with the output-format option support `format=raw` for PCM,
+    `format=wav` for WAV, `format=passthrough` for the source representation,
+    and `format=formats` for JSON format discovery. In those builds, omitting
+    `format` normally selects raw PCM, but selects passthrough when
+    `playback.disablePlayers` is enabled. Request the format explicitly when
+    supported and check the response before saving it as a PCM file.
+
+    For finite PCM or WAV, `Range: bytes=0-` can return a complete `200`
+    response rather than `206`. Do not assume the same range behavior for
+    live streams or passthrough.
   </ApiSection>
 </ApiCard>
 

@@ -552,7 +552,11 @@ curl -X GET "http://your-server.com/v4/loadchapters?encodedTrack=QAAAAAMAM0hvdyB
 
 ## Direct Streaming
 
-<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Stream audio directly from NodeLink without Discord voice connection.">
+Use `/v4/trackstream` to resolve a provider URL as JSON. Use
+`/v4/loadstream` to receive audio bytes from NodeLink. Neither endpoint
+requires a Discord voice connection.
+
+<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Resolve a provider URL and stream metadata without opening a Discord voice connection.">
   <ApiSection title="Configuration">
 <Callout type="warn" title="Feature Must Be Enabled">
 This feature must be explicitly enabled in your configuration:
@@ -579,22 +583,16 @@ curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0
   </ApiSection>
 
   <ApiSection title="Use Cases">
-<Callout type="info" title="Common Applications">
-- Radio/streaming applications that need raw audio
-- Bot audio recording and archiving systems
-- Audio preview functionality
-- Custom audio processing pipelines
-- Downloading tracks for offline playback
-</Callout>
-
-<Callout type="warn" title="Security Warning">
-Enable this feature carefully as it allows direct audio downloads. Consider rate limiting and authentication.
+<Callout type="info" title="Provider URLs">
+Use this endpoint when your client will open the provider URL itself, for
+example to play an audio preview. Provider URLs can expire; avoid logging or
+sharing them.
 </Callout>
   </ApiSection>
 
   <ApiSection title="Response">
     <Accordions>
-      <Accordion title="Example Response">
+      <Accordion title="Example Response (YouTube)">
 ```json
 {
   "url": "https://[CENSORED].googlevideo.com/videoplayback?expire=[CENSORED]&ei=[CENSORED]&ip=[CENSORED]&id=[CENSORED]&itag=251&source=youtube&requiressl=yes...",
@@ -630,13 +628,15 @@ Enable this feature carefully as it allows direct audio downloads. Consider rate
 }
 ```
 
-<p>The response includes: <strong>url</strong> (Direct streaming URL that expires after some time), <strong>protocol</strong> (Streaming protocol http/https), <strong>format</strong> (Audio format being streamed), <strong>hlsUrl</strong> (HLS playlist URL if available), and <strong>formats</strong> (All available quality/format options with their itags).</p>
+<p>The fields depend on the resolver. A response can include a provider URL,
+its protocol and format, an HLS playlist URL, or a provider-specific format
+list. Do not assume every source returns all of these fields.</p>
       </Accordion>
     </Accordions>
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Stream raw PCM audio for custom processing or recording.">
+<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Returns audio bytes in the HTTP response without a Discord voice connection.">
   <ApiSection title="Configuration">
 <Callout type="warn" title="Feature Must Be Enabled">
 Enable the endpoint in config:
@@ -657,18 +657,24 @@ api: {
     <ApiSchema name="filters" type="object | string" description="JSON filters object (query can be JSON string)." />
   </ApiSection>
 
-  <ApiSection title="Example Request">
+  <ApiSection title="Stable PCM Example">
 ```bash
-curl -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
+curl --fail -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
      -H "Authorization: yourPassword" \
      --output track.pcm
 ```
   </ApiSection>
 
+  <ApiSection title="Use Cases">
+    Use the audio body for radio streams, recording where permitted, audio
+    previews, and custom processing. For development format options and range
+    behavior, see the [LoadStream REST reference](/docs/api/rest#loadstream).
+  </ApiSection>
+
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Audio Stream">
-        Returns a raw PCM stream with `Content-Type: audio/l16;rate=48000;channels=2`.
+        The stable endpoint returns raw PCM with `Content-Type: audio/l16;rate=48000;channels=2`.
       </Accordion>
     </Accordions>
   </ApiSection>
