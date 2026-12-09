@@ -151,12 +151,15 @@ If you want better **YouTube support** (help with age-restricted content and som
 NODELINK_SOURCES_YOUTUBE_CIPHER_TOKEN: "your_cipher_token" #If you are using an internal or different server, you must provide the corresponding authorization for it.
 ```
 
-If you want to **use all your CPU cores** for better performance under load, enable cluster mode:
+If you want to configure the **playback worker pool**, set its ceiling and startup floor. For example, this starts one playback worker and lets the pool grow to four under load:
 
 ```yaml
 NODELINK_CLUSTER_ENABLED: "true"
-NODELINK_CLUSTER_WORKERS: "0" # 0 means use all available CPU cores
+NODELINK_CLUSTER_WORKERS: "4"
+NODELINK_CLUSTER_MINWORKERS: "1"
 ```
+
+Choose a ceiling based on your workload and CPU budget. Open the **Cluster Mode for Performance** section under [Understanding the Configuration](#understanding-the-configuration) for a fixed-size benchmark example.
 
 Everything else has sensible defaults. You can explore the 200+ other options in the file when you need them.
 
@@ -224,11 +227,11 @@ Keep `NODELINK_SERVER_HOST` set to `0.0.0.0` inside the container. Compose publi
 
 <Accordion title="Cluster Mode for Performance">
 
-NodeLink uses a worker-based architecture where heavy tasks like playlist parsing happen in separate processes. This keeps your main audio loop smooth. Cluster mode takes this further by running multiple worker processes:
+Cluster mode runs playback in a pool of worker processes. The primary process and any dedicated workers for source loading are separate from this pool.
 
 ```yaml
 NODELINK_CLUSTER_ENABLED: "true"
-NODELINK_CLUSTER_WORKERS: "0"           # 0 = use all CPU cores
+NODELINK_CLUSTER_WORKERS: "0"           # Automatic playback-worker ceiling
 NODELINK_CLUSTER_MINWORKERS: "1"
 NODELINK_CLUSTER_SCALING_MAXPLAYERSPERWORKER: "20"
 NODELINK_CLUSTER_SCALING_TARGETUTILIZATION: "0.7"
@@ -236,7 +239,18 @@ NODELINK_CLUSTER_SCALING_SCALEUPTHRESHOLD: "0.75"
 NODELINK_CLUSTER_SCALING_SCALEDOWNTHRESHOLD: "0.3"
 ```
 
-Why cluster mode? Better CPU utilization across cores. Auto-scaling where workers spawn and die based on player load. Reliability where one worker crashing doesn't take down the whole server. Set `WORKERS` to `0` and NodeLink automatically uses all your cores. Or specify a number like `4` for exactly 4 workers.
+`NODELINK_CLUSTER_WORKERS` is the playback-worker **ceiling**. At `0`, NodeLink counts the logical CPUs returned by [`os.cpus()`](https://nodejs.org/api/os.html#oscpus); that count may not reflect a [Docker CPU quota](https://docs.docker.com/engine/containers/resource_constraints/#cpu). `NODELINK_CLUSTER_MINWORKERS` sets the startup target up to that ceiling and the scale-down floor. For example, a ceiling of 4 and a minimum of 1 starts one playback worker, not four.
+
+The playback autoscaler adds workers based on average worker cost, up to the ceiling. It removes idle workers under low load, down to the floor. `NODELINK_CLUSTER_SCALING_TARGETUTILIZATION` and `NODELINK_CLUSTER_SCALING_SCALEDOWNTHRESHOLD` are accepted settings but are not used by the current playback autoscaler.
+
+For a benchmark with a fixed target of **four playback workers**, set both bounds in the existing Compose service environment:
+
+```yaml
+NODELINK_CLUSTER_WORKERS: "4"
+NODELINK_CLUSTER_MINWORKERS: "4"
+```
+
+Before measuring, check that all four playback workers are healthy with the authenticated `GET /v4/workers` endpoint. Recheck during or after the run so worker failures or restarts do not skew the comparison.
 
 </Accordion>
 
@@ -750,14 +764,9 @@ Check how many players are active:
 curl http://localhost:3000/v4/stats -H "Authorization: yourPassword"
 ```
 
-Look at the `players` and `playingPlayers` counts. High CPU with many players is normal. If CPU is high with few players, enable cluster mode:
+Compare CPU usage with the `players` and `playingPlayers` counts and the container's CPU limit. If CPU is high with few active players, adding workers is not necessarily a fix. For a quota-limited container, try an explicit ceiling and compare CPU use and frame deficits under the same workload. See **Cluster Mode for Performance** under [Understanding the Configuration](#understanding-the-configuration).
 
-```yaml
-NODELINK_CLUSTER_ENABLED: "true"
-NODELINK_CLUSTER_WORKERS: "0"  # Use all cores
-```
-
-Restart after changing the config.
+Recreate the container after changing its Compose environment, for example with `docker compose up -d`.
 
 ### Audio Cutting Out
 
