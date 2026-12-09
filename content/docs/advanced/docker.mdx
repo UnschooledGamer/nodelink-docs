@@ -309,7 +309,7 @@ You can combine multiple filters simultaneously. NodeLink processes them efficie
 
 <Accordion title="Lyrics Integration">
 
-NodeLink tries multiple lyric sources automatically in order until one succeeds:
+Enable the lyrics sources you want NodeLink to use:
 
 ```yaml
 NODELINK_LYRICS_YOUTUBE_ENABLED: "true"      # Synced captions when available
@@ -318,7 +318,7 @@ NODELINK_LYRICS_MUSIXMATCH_ENABLED: "true"    # Synced lyrics (auto-obtains sign
 NODELINK_LYRICS_LRCLIB_ENABLED: "true"        # Open-source synced lyrics
 ```
 
-NodeLink tries YouTube first for synced captions. If that fails, it tries Musixmatch. Then LRCLib. Finally Genius. First source that returns lyrics wins. This happens automatically when you request lyrics via the API.
+When you request lyrics through the API, NodeLink checks the track’s own provider where applicable. It then tries providers listed in `lyrics.preferredSources` before other enabled providers that loaded successfully. The preferred list is empty by default in v3.9.0. For YouTube tracks, captions can help align synced lyrics from another provider or be returned as a fallback.
 
 </Accordion>
 
@@ -365,7 +365,7 @@ NODELINK_LOGGING_FILE_ENABLED: "false"
 NODELINK_LOGGING_FILE_PATH: "logs"
 ```
 
-The default `info` level shows important events without noise. Use `debug` when troubleshooting issues. If you enable file logging, mount a volume to persist logs:
+NodeLink v3.9.0 defaults to `debug`. This example sets `info` for quieter logs; use `debug` when troubleshooting. If you enable file logging, mount a volume to persist logs:
 
 ```yaml
 volumes:
