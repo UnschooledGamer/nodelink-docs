@@ -270,12 +270,12 @@ Monitors network health and connection quality for Discord voice.
 
 <TypeTable
   type={{
-    maxSearchResults: {
-      description: 'Max results returned by a single search.',
+    'search.maxResults': {
+      description: 'Result limit used by sources that honor this setting (integer from 1 to 100). It is not a global cap on the combined unified search response.',
       type: 'number',
       default: '10'
     },
-    maxAlbumPlaylistLength: {
+    'playback.maxPlaylistLength': {
       description: 'Max tracks to load from albums/playlists when a hard cap is enforced.',
       type: 'number',
       default: '100'
@@ -482,22 +482,42 @@ Automatic skipping of sponsored or unwanted segments in YouTube tracks, powered 
 
 Configuration for specific music and media providers.
 
-### Primary Platforms
+### Search
 
 <TypeTable
   type={{
-    defaultSearchSource: {
-      description: 'Default sources used when none is specified (fallback order).',
+    'search.defaultSource': {
+      description: 'Source for an unprefixed query when the API path accepts it. The REST identifier parser uses only the first entry of an array; do not rely on it to try every listed source.',
+      type: 'string | string[]',
+      default: '["youtube", "soundcloud"]'
+    },
+    'search.unifiedSources': {
+      description: 'Source names queried concurrently by the search: prefix. Results are combined in the order of this list.',
       type: 'string[]',
       default: '["youtube", "soundcloud"]'
     },
-    unifiedSearchSources: {
-      description: 'Sources included in unified search.',
-      type: 'string[]',
-      default: '["youtube", "soundcloud"]'
+    'search.fetchChannelInfo': {
+      description: 'Fetch channel information when resolving experimental YouTube Holo Track metadata.',
+      type: 'boolean',
+      default: 'false'
+    },
+    'search.resolveExternalLinks': {
+      description: 'Resolve external links when building experimental YouTube Holo Track metadata.',
+      type: 'boolean',
+      default: 'false'
     }
   }}
 />
+
+<Callout type="info" title="Upgrading an older config">
+  The configuration loader maps the old flat keys `defaultSearchSource`,
+  `unifiedSearchSources`, `maxSearchResults`, `fetchChannelInfo`,
+  `resolveExternalLinks`, and `maxAlbumPlaylistLength` to their nested
+  equivalents. If both forms are present, the explicit nested value takes
+  precedence. Use the nested keys when editing `config.ts`.
+</Callout>
+
+See the [API search reference](/docs/api#quick-reference-search-prefixes) for identifiers and response types.
 
 ### YouTube
 

@@ -210,13 +210,23 @@ curl -X GET "http://your-server.com/v4/loadtracks?identifier=ytsearch:never%20go
   <ApiSection title="Identifier Notes">
     <Accordions>
       <Accordion title="Unified Search">
-        Use `search:query` to search across `unifiedSearchSources`.
+        Use `search:query` to query the source names in `search.unifiedSources`.
+        The combined result is a playlist (`data.tracks`), not a search array.
+        If no source returns matches, the response is `{ "loadType": "empty", "data": {} }`.
+      </Accordion>
+      <Accordion title="Default Source">
+        For a bare query, the REST parser selects `search.defaultSource` (the first
+        entry if it is an array). On the stable release, configurations that
+        delegate to a playback worker without a dedicated source worker can
+        reject bare identifiers. Use a source prefix or `search:` to avoid
+        depending on the worker layout.
       </Accordion>
       <Accordion title="Search Type Modifiers">
         Use `<prefix>:<type>:<query>` to filter the result kind (where supported).
 
         - Types: `track` (default), `playlist`, `album`, `artist`, `channel`
-        - Example: `ytsearch:playlist:billie eilish`
+        - YouTube playlist example: `ytsearch:playlist:billie eilish`
+        - SoundCloud uses provider-specific modifiers such as `scsearch:playlists:lofi beats` and `scsearch:users:trap nation`.
       </Accordion>
       <Accordion title="Playlist and Channel Results">
         Some searches (e.g., `ytsearch:playlist:...`) return **playlist/channel entries**, not playable tracks. These items include `pluginInfo.type` like `playlist_result` or `channel_result`.  
@@ -231,7 +241,7 @@ curl -X GET "http://your-server.com/v4/loadtracks?identifier=ytsearch:never%20go
     </Accordions>
   </ApiSection>
   <ApiSection title="Notes">
-    `frameStats` includes `expected` (total expected frames) and `deficit` when players are active.
+    URL-encode the `identifier` value, including spaces and special characters. With curl, use `--get --data-urlencode "identifier=ytsearch:never gonna give you up"`.
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
@@ -991,7 +1001,16 @@ curl -X GET "http://your-server.com/v4/info" \
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response">
-Version and build values below are illustrative. Read `version.semver` and `node` from your running server for the actual values.
+Version and build values below are illustrative. Read `version.semver` for the
+server version and `node` for the runtime version. Use `git.commit` to identify
+the build when the value is available; it can be an abbreviated SHA. If a
+packaged build has no Git metadata, expect `"unknown"` and `-1` for the
+unavailable fields. `buildTime` mirrors `git.commitTime` in milliseconds; it is
+not the process start time.
+
+Development Docker builds can supply Git metadata through the
+[image build arguments](https://github.com/PerformanC/NodeLink/blob/dev/Dockerfile).
+Do not assume an older image supports the same metadata injection.
 
 ```json
 {
