@@ -20,9 +20,12 @@ To enable voice receive, you must configure it in your `config.ts` or via enviro
 
 ```ts
 // config.ts
-voiceReceive: {
-  enabled: true,
-  format: "opus" // "opus" or "pcm_s16le" (48kHz, Stereo)
+playback: {
+  // Keep your other playback settings here.
+  voiceReceive: {
+    enabled: true,
+    format: "opus" // "opus" or "pcm_s16le" (48 kHz stereo)
+  }
 }
 ```
 
@@ -34,7 +37,7 @@ Voice receive uses a separate WebSocket endpoint:
 
 `WS /v4/websocket/voice/{guildId}`
 
-You must provide the same `Authorization` and `User-Id` headers as the main WebSocket.
+Send the same `Authorization`, `User-Id`, and `Client-Name` headers as the [main WebSocket](/docs/api/websocket#connection). Use the bot's Discord snowflake for `User-Id` (18 or 19 digits), not the guild ID.
 
 ## Binary Protocol
 
@@ -67,10 +70,18 @@ Each packet consists of a header followed by the audio payload.
 ```javascript
 const WebSocket = require('ws');
 
-const ws = new WebSocket('ws://localhost:3000/v4/websocket/voice/123456789', {
+const guildId = process.env.DISCORD_GUILD_ID;
+const botId = process.env.DISCORD_BOT_ID;
+const password = process.env.NODELINK_PASSWORD;
+
+if (!guildId || !botId || !password) {
+  throw new Error('Set DISCORD_GUILD_ID, DISCORD_BOT_ID, and NODELINK_PASSWORD.');
+}
+
+const ws = new WebSocket(`ws://localhost:3000/v4/websocket/voice/${guildId}`, {
   headers: {
-    'Authorization': 'youshallnotpass',
-    'User-Id': '987654321',
+    'Authorization': password,
+    'User-Id': botId,
     'Client-Name': 'MyBot/1.0.0'
   }
 });

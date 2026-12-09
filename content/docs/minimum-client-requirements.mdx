@@ -52,13 +52,13 @@ administrative, or monitoring-oriented are excluded from the minimum.
     Dedicated WS stream for voice frames.
   </Card>
   <Card title="Update Player Extras" href="#update-player-extras">
-    channelId and audioTrackId support.
+    Required voice channel ID support; alternate audio track selection is listed under optional features.
   </Card>
   <Card title="Search Prefixes" href="#search-prefixes">
     Additional search prefixes beyond Lavalink.
   </Card>
   <Card title="SponsorBlock" href="#sponsorblock">
-    REST endpoints and WS events for automatic segment skipping.
+    Optional REST endpoints and WS events for automatic segment skipping.
   </Card>
 </Cards>
 
@@ -67,7 +67,8 @@ administrative, or monitoring-oriented are excluded from the minimum.
 ### Audio Mixer
 
 **Minimum support**
-- REST: `POST/GET/PATCH/DELETE /v4/sessions/:sessionId/players/:guildId/mix`
+- List or create: `GET /v4/sessions/:sessionId/players/:guildId/mix`, `POST` on the same path.
+- Update or remove a layer: `PATCH /v4/sessions/:sessionId/players/:guildId/mix/:mixId`, `DELETE` on the same path.
 - WS events: `MixStartedEvent`, `MixEndedEvent`
 
 <Accordions>

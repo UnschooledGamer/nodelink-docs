@@ -43,7 +43,17 @@ NodeLink uses WebSocket connections to provide real-time communication between t
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="Session Resumption" description="Resume a previous session after disconnection within the timeout period (default: 60 seconds).">
+<ApiCard name="Session Resumption" description="Resume an opted-in session after disconnection within its configured timeout (60 seconds by default).">
+  <ApiSection title="Enable before disconnecting">
+    Read the session ID from the `ready` event, then send an authenticated `PATCH /v4/sessions/{sessionId}` with:
+```json
+{
+  "resuming": true,
+  "timeout": 60
+}
+```
+    New sessions have resuming disabled by default. Reconnect with the returned ID in the `Session-Id` header. If the next `ready` event has `resumed: false`, use its new session ID and recreate any players you need.
+  </ApiSection>
   <ApiSection title="Response">
 When successfully resumed using the `Session-Id` header, the server sends a ready event with `resumed: true`. All queued events from the disconnection period are immediately sent, followed by current state updates from all active players.
   </ApiSection>
@@ -702,7 +712,9 @@ NodeLink sends various events to keep clients informed about playback status, pl
     <ApiSchema name="volume" type="number" description="Volume of the mixed layer (0.0 to 1.0)" />
   </ApiSection>
   <ApiSection title="Example">
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
     "op": "event",
     "type": "MixStartedEvent",
