@@ -991,23 +991,25 @@ curl -X GET "http://your-server.com/v4/info" \
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response">
+Version and build values below are illustrative. Read `version.semver` and `node` from your running server for the actual values.
+
 ```json
 {
   "version": {
-    "semver": "3.3.0",
-    "major": 3,
-    "minor": 3,
+    "semver": "0.0.0-example",
+    "major": 0,
+    "minor": 0,
     "patch": 0,
-    "prerelease": [],
+    "prerelease": ["example"],
     "build": []
   },
   "buildTime": 1764691522000,
   "git": {
-    "branch": "v3",
-    "commit": "b2814b1",
+    "branch": "<build branch>",
+    "commit": "<build commit>",
     "commitTime": 1764691522000
   },
-  "node": "v22.12.0",
+  "node": "<runtime version>",
   "voice": {
     "name": "@performanc/voice",
     "version": "github:PerformanC/voice"
@@ -1192,10 +1194,8 @@ curl -X GET "http://your-server.com/version" \
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
-      <Accordion title="Example Response (Plain Text)">
-```text
-3.9.0
-```
+      <Accordion title="Response (Plain Text)">
+The response body is the running NodeLink version, with no JSON wrapper. Read it from the request above rather than assuming a particular release.
       </Accordion>
     </Accordions>
   </ApiSection>

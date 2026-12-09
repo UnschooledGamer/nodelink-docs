@@ -62,13 +62,13 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
   <Step>
     ### Prerequisites
     
-    Before we start, make sure you have **Node.js 22.22.2 or later** (Node.js 24 LTS recommended) and **Git** installed. Check your installed version with `node --version`. These instructions target NodeLink v3.9.0.
+    Install **Git** and a supported **Node.js LTS** release. Open [NodeLink releases](https://github.com/PerformanC/NodeLink/releases/latest), select the release you plan to install, and check `engines.node` in that tag’s `package.json`. Use `node --version` to confirm your runtime meets that requirement.
     
     <Tabs items={['Windows', 'Linux', 'macOS']}>
       <Tab value="Windows">
         The easiest way is using `winget` in PowerShell:
         ```powershell
-        winget install OpenJS.NodeJS
+        winget install OpenJS.NodeJS.LTS
         winget install Git.Git
         ```
         *Alternatively, download the installers from [nodejs.org](https://nodejs.org) and [git-scm.com](https://git-scm.com).*
@@ -78,11 +78,8 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
         ```bash
         # Install Git
         sudo apt update && sudo apt install git -y
-        
-        # Install Node.js 22.x
-        curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-        sudo apt-get install -y nodejs
         ```
+        If Node.js is missing or too old, use the [official Node.js installation instructions](https://nodejs.org/en/download) for a compatible LTS version.
       </Tab>
       <Tab value="macOS">
         If you have **Homebrew** installed, it's a breeze:
@@ -97,11 +94,12 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
   <Step>
     ### Clone the Magic
     
-    Bring the project to your machine.
+    Choose a stable release from [NodeLink releases](https://github.com/PerformanC/NodeLink/releases/latest). Replace `RELEASE_TAG` with its exact Git tag, including any leading `v`. Keep the tag in your deployment notes so you can reinstall the same release.
     
     ```bash
-    git clone --branch v3.9.0 https://github.com/PerformanC/NodeLink.git
+    git clone --branch RELEASE_TAG https://github.com/PerformanC/NodeLink.git
     cd NodeLink
+    node -p "require('./package.json').engines.node"
     ```
   </Step>
 

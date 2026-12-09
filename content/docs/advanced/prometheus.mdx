@@ -26,7 +26,7 @@ Production metrics that matter:
 ## Quick setup
 
 <Callout type="warn" title="⚠️ Optional Dependency Required">
-A standard NodeLink v3.9.0 installation already includes `prom-client`. If your custom installation omitted it, install it in the NodeLink project:
+Check the dependencies in the `package.json` for the release you installed. If your custom installation omitted `prom-client`, install it in the NodeLink project:
 
 ```bash
 npm install prom-client
@@ -41,7 +41,7 @@ Without this package, NodeLink will throw an error if metrics are enabled in you
 
 ### Configure metrics
 
-Metrics are enabled by default. In `config.ts` for v3.9.0, update the root `metrics` block shown below. This release migrates that block to `api.metrics` at startup; editing only the nested block can be overridden by the legacy defaults.
+Check the `config.ts` shipped with your release for the metrics defaults. If it has a root `metrics` block, edit that block as shown below: the compatibility loader migrates it to `api.metrics`, so editing only the nested block can be overridden. If your release ships only `api.metrics`, edit that block instead.
 
 ```js
 export default {
