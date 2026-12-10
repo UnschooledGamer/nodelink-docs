@@ -170,6 +170,30 @@ Here are specific errors you might encounter in your console or logs, and exactl
   Compare your file with `config.default.ts` from the **same NodeLink release**. NodeLink merges the user config over defaults and migrates known legacy fields at startup. Check the startup log for the loaded file and the effective setting before copying values or replacing a working configuration.
 </TroubleshootingCard>
 
+### Cache Missing After a Restart or Update
+
+<TroubleshootingCard
+  title="Cache or Provider Login Not Retained"
+  type="warn"
+  fields={[
+    { name: "Scope", value: "Track cache and saved provider credentials", inline: true },
+    { name: "Check", value: "Disk setting, working directory, and build", inline: true }
+  ]}
+>
+  1. Check [cache persistence](/docs/config#cache-persistence) and the
+     `NODELINK_CACHE_DISKENABLED` override. With disk storage disabled,
+     entries only persist for the life of that process.
+  2. Check the working directory and its permissions. In Docker, an image
+     update can recreate the container. Files written only to the old
+     container disappear with it; mounting an empty directory does not
+     copy those files into the mount.
+  3. Check whether the update changed the cache format. A stable build
+     that reads `.bin` snapshots cannot read the development SQLite
+     format. Restore a protected pre-upgrade copy if one exists, or let
+     the cache rebuild. Do not delete the only copy before confirming
+     that you can restore any required provider credentials.
+</TroubleshootingCard>
+
 ## Connection & Network
 
 <TroubleshootingCard 

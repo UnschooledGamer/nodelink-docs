@@ -985,6 +985,63 @@ Plays audio files hosted on Google Drive. Use the `gdsearch:` prefix or a direct
 
 ---
 
+## Cache Persistence
+
+<TypeTable
+  type={{
+    'cache.diskEnabled': {
+      description: 'Enables on-disk storage for the track cache and saved provider credentials. In-memory entries are still available when disk storage is disabled.',
+      type: 'boolean',
+      default: 'true'
+    }
+  }}
+/>
+
+Set `cache.diskEnabled: false` in `config.ts` or
+`NODELINK_CACHE_DISKENABLED=false` in the environment for memory-only
+operation. This does not erase existing files or turn off all caches. Expect a
+cold track cache and loss of credentials that were only stored in memory when
+the process restarts. Providers can still use credentials supplied in their
+configuration or through their own login flow.
+
+The track cache stores resolved metadata and provider locations, not downloaded
+tracks. Entries can expire sooner than the cache’s default TTL because
+providers can supply their own TTL. An expired entry is not served from the
+cache, even if it has not been removed from disk yet. The track cache’s cleanup
+uses `playback.maxPlaylistLength` as an entry limit (at least 100) and
+`playback.statsUpdateInterval` as the cleanup interval (at least one second).
+In SQLite builds the limit applies to persisted track entries. A worker can
+still hold an unexpired entry in its local memory after it is trimmed from
+the database. The entry limit is not a disk-size limit or a limit on the
+credential store.
+Both settings also affect playback; do not tune them solely to set a disk limit.
+
+### Cache Files by Build
+
+| Build | Files in the working directory’s `.cache` | What to expect |
+| --- | --- | --- |
+| Stable builds with file snapshots | `tracks.bin` and `credentials.bin` | Encrypted snapshots. Writes are batched; allow a normal shutdown to flush pending changes. Changing `server.password` can make the old snapshots unreadable. |
+| Development builds with SQLite | `cache.db`, with SQLite WAL sidecar files while in use | Workers using the same instance cache can read the shared on-disk entries. This does not require sharing a directory across independent instances. |
+
+<Callout type="warn" title="Keep cache files private">
+  SQLite cache rows in these development builds are not encrypted by the
+  NodeLink server password. The cache can include provider credentials and
+  temporary URLs. Restrict access to the directory and its backups. Never
+  attach the cache to an issue or share it between instances.
+</Callout>
+
+On the first SQLite startup with persistence enabled, NodeLink imports
+readable, unexpired entries from the legacy snapshots. It keeps existing
+SQLite entries and attempts to remove the old snapshots after the migration
+commits. If you need a warm rollback, stop NodeLink and back up the **entire**
+cache directory before starting the new build. Rolling back the application
+does not turn the SQLite database back into snapshots. Restore the
+pre-upgrade directory with its matching settings, or start cold and
+reconfigure providers as needed.
+
+See [cache troubleshooting](/docs/troubleshooting#cache-missing-after-a-restart-or-update)
+if entries disappear after an update.
+
 ## HTTP Audio Endpoints
 
 <TypeTable
