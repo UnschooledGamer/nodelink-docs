@@ -1,1 +1,278 @@
-aW1wb3J0IExpbmsgZnJvbSAnbmV4dC9saW5rJzsKaW1wb3J0IHsgVGFiLCBUYWJzLCBUYWJzQ29udGVudCwgVGFic0xpc3QsIFRhYnNUcmlnZ2VyIH0gZnJvbSAnQC9jb21wb25lbnRzL3RhYnMnOwppbXBvcnQgeyBEeW5hbWljQ29kZUJsb2NrIH0gZnJvbSAnZnVtYWRvY3MtdWkvY29tcG9uZW50cy9keW5hbWljLWNvZGVibG9jayc7CmltcG9ydCB7IFN0ZXAsIFN0ZXBzIH0gZnJvbSAnQC9jb21wb25lbnRzL3N0ZXBzJzsKCmV4cG9ydCBkZWZhdWx0IGZ1bmN0aW9uIEhvbWVQYWdlKCkgewogIHJldHVybiAoCiAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBmbGV4LWNvbCBnYXAtMTYgcHktOCBweC00IG1kOnB4LTggdy1mdWxsIG1heC13LVs5MCVdIDJ4bDptYXgtdy1bODAlXSA0azptYXgtdy1bNzAlXSBteC1hdXRvIHRleHQtZmQtZm9yZWdyb3VuZCBvdmVyZmxvdy14LWhpZGRlbiB0cmFuc2l0aW9uLWFsbCBkdXJhdGlvbi0zMDAiPgogICAgICB7LyogSGVybyBTZWN0aW9uICovfQogICAgICA8c2VjdGlvbiBjbGFzc05hbWU9ImZsZXggZmxleC1jb2wgaXRlbXMtY2VudGVyIHRleHQtY2VudGVyIGdhcC02IHB0LTEwIj4KICAgICAgICA8ZGl2IGNsYXNzTmFtZT0icmVsYXRpdmUgbWF4LXctZnVsbCI+CiAgICAgICAgICB7LyogQmFja2dyb3VuZCBHbG93IHVzaW5nIFByaW1hcnkgY29sb3IgKi99CiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iYWJzb2x1dGUgaW5zZXQtMCBiZy1mZC1wcmltYXJ5LzEwIGJsdXItM3hsIHJvdW5kZWQtZnVsbCIgLz4KICAgICAgICAgIDxpbWcKICAgICAgICAgICAgc3JjPSJodHRwczovL2dpdGh1Yi5jb20vMUx1Y2FzMWFway9sYWIvYmxvYi9tYXN0ZXIvbXdjMmg2cSUyMC0lMjBJbWd1ci5wbmc/cmF3PXRydWUiCiAgICAgICAgICAgIGFsdD0iTm9kZUxpbmsgQmFubmVyIgogICAgICAgICAgICBjbGFzc05hbWU9InJlbGF0aXZlIHctZnVsbCBoLWF1dG8gcm91bmRlZC14bCBzaGFkb3ctbGcgYm9yZGVyIGJvcmRlci1mZC1ib3JkZXIgYmctZmQtY2FyZCIKICAgICAgICAgIC8+CiAgICAgICAgPC9kaXY+CgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJzcGFjZS15LTQgbWF4LXctMnhsIDRrOm1heC13LTR4bCBweC0yIj4KICAgICAgICAgIDxoMSBjbGFzc05hbWU9InRleHQtNHhsIG1kOnRleHQtNnhsIDJ4bDp0ZXh0LTd4bCA0azp0ZXh0LTl4bCBmb250LWJvbGQgYmctY2xpcC10ZXh0IHRleHQtdHJhbnNwYXJlbnQgYmctbGluZWFyLXRvLWIgZnJvbS1mZC1wcmltYXJ5IHRvLWZkLXByaW1hcnkvNjAiPgogICAgICAgICAgICBOb2RlTGluawogICAgICAgICAgPC9oMT4KICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1sZyBtZDp0ZXh0LXhsIDJ4bDp0ZXh0LTJ4bCA0azp0ZXh0LTR4bCB0ZXh0LWZkLWZvcmVncm91bmQgZm9udC1tZWRpdW0iPgogICAgICAgICAgICBBIGhpZ2gtcGVyZm9ybWFuY2Ugc3RhbmRhbG9uZSBhdWRpbyBlbmdpbmUgYnVpbHQgZW50aXJlbHkgaW4gTm9kZS5qcy4KICAgICAgICAgIDwvcD4KICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSBtZDp0ZXh0LWJhc2UgMnhsOnRleHQtbGcgNGs6dGV4dC0yeGwgdGV4dC1mZC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgTGlnaHR3ZWlnaHQsIG1vZHVsYXIsIGFuZCBvcHRpbWl6ZWQgZm9yIGRldGVybWluaXN0aWMgcmVhbC10aW1lIGRlbGl2ZXJ5LiA8YnIgY2xhc3NOYW1lPSJoaWRkZW4gbWQ6aW5saW5lIiAvPgogICAgICAgICAgICBEZXNpZ25lZCB0byBzdGFuZCBhbG9uZSBhcyBhIHJvYnVzdCBhdWRpbyBtZXNoIGZvciBtb2Rlcm4gYXBwbGljYXRpb25zLiDwn4y/CiAgICAgICAgICA8L3A+CiAgICAgICAgPC9kaXY+CgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtd3JhcCBqdXN0aWZ5LWNlbnRlciBnYXAtMyI+CiAgICAgICAgICA8TGluawogICAgICAgICAgICBocmVmPSIvZG9jcyIKICAgICAgICAgICAgY2xhc3NOYW1lPSJiZy1mZC1wcmltYXJ5IHRleHQtZmQtcHJpbWFyeS1mb3JlZ3JvdW5kIHB4LTYgcHktMi41IHJvdW5kZWQtZnVsbCB0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgaG92ZXI6YmctZmQtcHJpbWFyeS85MCB0cmFuc2l0aW9uLWNvbG9ycyBzaGFkb3ctc20iCiAgICAgICAgICA+CiAgICAgICAgICAgIEdldCBTdGFydGVkCiAgICAgICAgICA8L0xpbms+CiAgICAgICAgICA8YQogICAgICAgICAgICBocmVmPSJodHRwczovL2dpdGh1Yi5jb20vUGVyZm9ybWFuQy9Ob2RlTGluayIKICAgICAgICAgICAgdGFyZ2V0PSJfYmxhbmsiCiAgICAgICAgICAgIHJlbD0ibm9yZWZlcnJlciIKICAgICAgICAgICAgY2xhc3NOYW1lPSJib3JkZXIgYm9yZGVyLWZkLWJvcmRlciBiZy1mZC1iYWNrZ3JvdW5kIHB4LTYgcHktMi41IHJvdW5kZWQtZnVsbCB0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgaG92ZXI6YmctZmQtYWNjZW50IGhvdmVyOnRleHQtZmQtYWNjZW50LWZvcmVncm91bmQgdHJhbnNpdGlvbi1jb2xvcnMiCiAgICAgICAgICA+CiAgICAgICAgICAgIFZpZXcgb24gR2l0SHViCiAgICAgICAgICA8L2E+CiAgICAgICAgPC9kaXY+CiAgICAgIDwvc2VjdGlvbj4KCiAgICAgIHsvKiBCZW50byBHcmlkIEZlYXR1cmVzIFNlY3Rpb24gKi99CiAgICAgIDxzZWN0aW9uPgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJtYi04IHRleHQtY2VudGVyIHB4LTIiPgogICAgICAgICAgPGgyIGNsYXNzTmFtZT0idGV4dC0yeGwgbWQ6dGV4dC0zeGwgZm9udC1ib2xkIHRleHQtZmQtZm9yZWdyb3VuZCI+V2h5IE5vZGVMaW5rPzwvaDI+CiAgICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtc20gbWQ6dGV4dC1iYXNlIHRleHQtZmQtbXV0ZWQtZm9yZWdyb3VuZCBtdC0yIj4KICAgICAgICAgICAgQnVpbHQgZm9yIG1vZGVybiBpbmZyYXN0cnVjdHVyZSwgZGVzaWduZWQgZm9yIHBlcmZvcm1hbmNlLgogICAgICAgICAgPC9wPgogICAgICAgIDwvZGl2PgoKICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZ3JpZCBncmlkLWNvbHMtMSBtZDpncmlkLWNvbHMtMiBsZzpncmlkLWNvbHMtMyBnYXAtNCBhdXRvLXJvd3MtW21pbm1heCgxODBweCxhdXRvKV0iPgogICAgICAgICAgey8qIEZlYXR1cmUgMTogVGhlIENvcmUgKExhcmdlKSAqL30KICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJtZDpjb2wtc3Bhbi0yIHJlbGF0aXZlIG92ZXJmbG93LWhpZGRlbiByb3VuZGVkLTJ4bCBib3JkZXIgYm9yZGVyLWZkLWJvcmRlciBiZy1saW5lYXItdG8tYnIgZnJvbS1mZC1jYXJkIHRvLWZkLWJhY2tncm91bmQgcC02IG1kOnAtOCB0cmFuc2l0aW9uLWFsbCBob3ZlcjpzaGFkb3ctbGcgaG92ZXI6Ym9yZGVyLWZkLXByaW1hcnkvMjAgZ3JvdXAiPgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iYWJzb2x1dGUgdG9wLTAgcmlnaHQtMCBwLTggb3BhY2l0eS0xMCBmb250LWJsYWNrIHRleHQtNnhsIG1kOnRleHQtOXhsIHNlbGVjdC1ub25lIHBvaW50ZXItZXZlbnRzLW5vbmUgZ3JvdXAtaG92ZXI6b3BhY2l0eS0yMCB0cmFuc2l0aW9uLW9wYWNpdHkiPgogICAgICAgICAgICAgIEpTCiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0icmVsYXRpdmUgei0xMCBmbGV4IGZsZXgtY29sIGp1c3RpZnktYmV0d2VlbiBoLWZ1bGwgZ2FwLTQiPgogICAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJ3LTEyIGgtMTIgYmcteWVsbG93LTUwMC8xMCByb3VuZGVkLWxnIGZsZXggaXRlbXMtY2VudGVyIGp1c3RpZnktY2VudGVyIGJvcmRlciBib3JkZXIteWVsbG93LTUwMC8yMCB0ZXh0LTJ4bCI+CiAgICAgICAgICAgICAgICDwn5OmCiAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgPGRpdj4KICAgICAgICAgICAgICAgIDxoMyBjbGFzc05hbWU9InRleHQtbGcgbWQ6dGV4dC14bCBmb250LWJvbGQgbWItMiI+MTAwJSBOb2RlLmpzPC9oMz4KICAgICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSBtZDp0ZXh0LWJhc2UgdGV4dC1mZC1tdXRlZC1mb3JlZ3JvdW5kIG1heC13LW1kIj4KICAgICAgICAgICAgICAgICAgTm8gZXh0ZXJuYWwgcnVudGltZXMuIE5vIEphdmEgaW5zdGFsbGF0aW9uIHJlcXVpcmVkLiBOb2RlTGluayBjb21waWxlcwogICAgICAgICAgICAgICAgICBuYXRpdmVseSBhbmQgcnVucyBhbnl3aGVyZSBOb2RlLmpzIHJ1bnMsIG1ha2luZyBkZXBsb3ltZW50IHNpbXBsZXIgdGhhbiBldmVyLgogICAgICAgICAgICAgICAgPC9wPgogICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDwvZGl2PgoKICAgICAgICAgIHsvKiBGZWF0dXJlIDI6IEF1ZGlvIEZpbHRlcnMgKFZpc3VhbCkgKi99CiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ibWQ6Y29sLXNwYW4tMSByb3VuZGVkLTJ4bCBib3JkZXIgYm9yZGVyLWZkLWJvcmRlciBiZy1mZC1jYXJkIHAtNiBmbGV4IGZsZXgtY29sIGp1c3RpZnktYmV0d2VlbiBob3Zlcjpib3JkZXItZmQtcHJpbWFyeS81MCB0cmFuc2l0aW9uLWNvbG9ycyBncm91cCBnYXAtNCI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGdhcC0xIGgtMTIgbWQ6aC0xNiBpdGVtcy1lbmQgb3BhY2l0eS03MCBncm91cC1ob3ZlcjpvcGFjaXR5LTEwMCB0cmFuc2l0aW9uLW9wYWNpdHkiPgogICAgICAgICAgICAgIHtbNDAsIDcwLCAzMCwgODUsIDUwLCA5MCwgNjBdLm1hcCgoaCwgaSkgPT4gKAogICAgICAgICAgICAgICAgPGRpdiBrZXk9e2l9IGNsYXNzTmFtZT0iZmxleC0xIGJnLWZkLXByaW1hcnkgcm91bmRlZC10LXNtIiBzdHlsZT17eyBoZWlnaHQ6IGAke2h9JWAgfX0gLz4KICAgICAgICAgICAgICApKX0KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIDxkaXY+CiAgICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT0idGV4dC1sZyBmb250LWJvbGQgbWItMSI+UmVhbC10aW1lIEZpbHRlcnM8L2gzPgogICAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LWZkLW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgICAgQnVpbHQtaW4gRVEsIFRpbWVzY2FsZSwgVHJlbW9sbywgYW5kIENvbXByZXNzb3Igd2l0aCB6ZXJvIGxhdGVuY3kuCiAgICAgICAgICAgICAgPC9wPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDwvZGl2PgoKICAgICAgICAgIHsvKiBGZWF0dXJlIDM6IE5hdGl2ZSBBdWRpbyAoVGVjaG5pY2FsKSAqL30KICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJtZDpjb2wtc3Bhbi0xIHJvdW5kZWQtMnhsIGJvcmRlciBib3JkZXItZmQtYm9yZGVyIGJnLWZkLWNhcmQgcC02IGhvdmVyOmJnLWZkLWFjY2VudC8xMCB0cmFuc2l0aW9uLWNvbG9ycyI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJ3LTEwIGgtMTAgYmctYmx1ZS01MDAvMTAgcm91bmRlZC1sZyBmbGV4IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciBtYi00IGJvcmRlciBib3JkZXItYmx1ZS01MDAvMjAgdGV4dC14bCI+CiAgICAgICAgICAgICAg4pqhCiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8aDMgY2xhc3NOYW1lPSJ0ZXh0LWxnIGZvbnQtYm9sZCBtYi0xIj5OYXRpdmUgQXVkaW88L2gzPgogICAgICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtc20gdGV4dC1mZC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICBQb3dlcmVkIGJ5IFJ1c3QgYmluZGluZ3MgYW5kIFdlYkFzc2VtYmx5IGZvciBwcmVjaXNlLCBiaXQtcGVyZmVjdCBhdWRpbyBwcm9jZXNzaW5nIChBQUMgdXNlcyBXQVNNKS4KICAgICAgICAgICAgPC9wPgogICAgICAgICAgPC9kaXY+CgogICAgICAgICAgey8qIEZlYXR1cmUgNDogU291cmNlcyAoTGlzdCkgKi99CiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ibWQ6Y29sLXNwYW4tMSByb3VuZGVkLTJ4bCBib3JkZXIgYm9yZGVyLWZkLWJvcmRlciBiZy1mZC1jYXJkIHAtNiByZWxhdGl2ZSBvdmVyZmxvdy1oaWRkZW4iPgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iYWJzb2x1dGUgLXJpZ2h0LTQgLXRvcC00IG9wYWNpdHktNSByb3RhdGUtMTIgdGV4dC02eGwiPvCfjJA8L2Rpdj4KICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT0idGV4dC1sZyBmb250LWJvbGQgbWItMyI+TXVsdGktU291cmNlIFN1cHBvcnQ8L2gzPgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBmbGV4LXdyYXAgZ2FwLTIiPgogICAgICAgICAgICAgIHtbJ1lvdVR1YmUnLCAnU3BvdGlmeScsICdTb3VuZENsb3VkJywgJ0RlZXplcicsICdUd2l0Y2gnLCAnQXBwbGUgTXVzaWMnXS5tYXAoKHNyYykgPT4gKAogICAgICAgICAgICAgICAgPHNwYW4ga2V5PXtzcmN9IGNsYXNzTmFtZT0icHgtMiBweS0xIHRleHQteHMgZm9udC1tZWRpdW0gcm91bmRlZC1tZCBiZy1mZC1zZWNvbmRhcnkgdGV4dC1mZC1zZWNvbmRhcnktZm9yZWdyb3VuZCBib3JkZXIgYm9yZGVyLWZkLWJvcmRlciI+CiAgICAgICAgICAgICAgICAgIHtzcmN9CiAgICAgICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICAgICAgKSl9CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJweC0yIHB5LTEgdGV4dC14cyBmb250LW1lZGl1bSB0ZXh0LWZkLW11dGVkLWZvcmVncm91bmQiPisgbW9yZTwvc3Bhbj4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8L2Rpdj4KCiAgICAgICAgICB7LyogRmVhdHVyZSA1OiBDbHVzdGVyaW5nIChXaWRlKSAqL30KICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJtZDpjb2wtc3Bhbi0xIHJvdW5kZWQtMnhsIGJvcmRlciBib3JkZXItZmQtYm9yZGVyIGJnLWxpbmVhci10by1iIGZyb20tZmQtY2FyZCB0by1mZC1hY2NlbnQvNSBwLTYgZmxleCBmbGV4LWNvbCBqdXN0aWZ5LWNlbnRlciI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMiBtYi0zIj4KICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0idy0zIGgtMyByb3VuZGVkLWZ1bGwgYmctZ3JlZW4tNTAwIGFuaW1hdGUtcHVsc2UiIC8+CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9InctMyBoLTMgcm91bmRlZC1mdWxsIGJnLWdyZWVuLTUwMC81MCIgLz4KICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0idy0zIGgtMyByb3VuZGVkLWZ1bGwgYmctZ3JlZW4tNTAwLzUwIiAvPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT0idGV4dC1sZyBmb250LWJvbGQgbWItMSI+U21hcnQgQ2x1c3RlcmluZzwvaDM+CiAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1zbSB0ZXh0LWZkLW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICAgIFdvcmtlci1iYXNlZCBtb2RlbCBzY2FsZXMgYXV0b21hdGljYWxseSBhY3Jvc3MgQ1BVIGNvcmVzLgogICAgICAgICAgICA8L3A+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICA8L2Rpdj4KICAgICAgPC9zZWN0aW9uPgoKICAgICAgey8qIFF1aWNrIFN0YXJ0IC0gR3JpZCBGaXggQXBwbGllZCAqL30KICAgICAgPHNlY3Rpb24gY2xhc3NOYW1lPSJiZy1mZC1jYXJkIHRleHQtZmQtY2FyZC1mb3JlZ3JvdW5kIGJvcmRlciBib3JkZXItZmQtYm9yZGVyIHJvdW5kZWQteGwgcC02IG1kOnAtOCBtYXgtdy1mdWxsIG92ZXJmbG93LWhpZGRlbiI+CiAgICAgICAgPGgyIGNsYXNzTmFtZT0idGV4dC0yeGwgZm9udC1ib2xkIG1iLTQiPlF1aWNrIFN0YXJ0PC9oMj4KICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtZmQtbXV0ZWQtZm9yZWdyb3VuZCBtYi00Ij4KICAgICAgICAgIEdldCB1cCBhbmQgcnVubmluZyBpbiBzZWNvbmRzLiBOb2RlTGluayByZXF1aXJlcyBOb2RlLmpzIHYyMiBvciBoaWdoZXIuCiAgICAgICAgPC9wPgoKICAgICAgICA8U3RlcHM+CiAgICAgICAgICA8U3RlcD4KICAgICAgICAgICAgPGgzIGNsYXNzTmFtZT0iZm9udC1zZW1pYm9sZCB0ZXh0LWZkLWZvcmVncm91bmQgbWItMiI+Q2xvbmUgdGhlIHJlcG9zaXRvcnk8L2gzPgogICAgICAgICAgICB7LyogVGhlICJncmlkIGdyaWQtY29scy0xIiB3cmFwcGVyIGZvcmNlcyBjaGlsZHJlbiB0byByZXNwZWN0IHRoZSBjb250YWluZXIgd2lkdGggKi99CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJ3LWZ1bGwgZ3JpZCBncmlkLWNvbHMtMSI+CiAgICAgICAgICAgICAgPER5bmFtaWNDb2RlQmxvY2sKICAgICAgICAgICAgICAgIGxhbmc9J3NoZWxsJwogICAgICAgICAgICAgICAgY29kZT17YGdpdCBjbG9uZSBodHRwczovL2dpdGh1Yi5jb20vUGVyZm9ybWFuQy9Ob2RlTGluay5naXRgfQogICAgICAgICAgICAgIC8+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgPC9TdGVwPgogICAgICAgICAgPFN0ZXA+CiAgICAgICAgICAgIDxoMyBjbGFzc05hbWU9ImZvbnQtc2VtaWJvbGQgdGV4dC1mZC1mb3JlZ3JvdW5kIG1iLTIiPkVudGVyIGRpcmVjdG9yeTwvaDM+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJ3LWZ1bGwgZ3JpZCBncmlkLWNvbHMtMSI+CiAgICAgICAgICAgICAgPER5bmFtaWNDb2RlQmxvY2sKICAgICAgICAgICAgICAgIGxhbmc9J3NoZWxsJwogICAgICAgICAgICAgICAgY29kZT17YGNkIE5vZGVMaW5rYH0KICAgICAgICAgICAgICAvPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDwvU3RlcD4KICAgICAgICAgIDxTdGVwPgogICAgICAgICAgICA8aDMgY2xhc3NOYW1lPSJmb250LXNlbWlib2xkIHRleHQtZmQtZm9yZWdyb3VuZCBtYi0yIj5JbnN0YWxsICYgUnVuPC9oMz4KICAgICAgICAgICAgey8qIEdyaWQgZml4IGFwcGxpZWQgdG8gVGFicyBhcyB3ZWxsICovfQogICAgICAgICAgICA8VGFicyBkZWZhdWx0VmFsdWU9Im5wbSIgY2xhc3NOYW1lPSJ3LWZ1bGwgZ3JpZCBncmlkLWNvbHMtMSI+CiAgICAgICAgICAgICAgPFRhYnNMaXN0IGNsYXNzTmFtZT0iZmxleCBmbGV4LXdyYXAgaC1hdXRvIGp1c3RpZnktc3RhcnQgZ2FwLTEgbWItMiI+CiAgICAgICAgICAgICAgICA8VGFic1RyaWdnZXIgdmFsdWU9Im5wbSI+bnBtPC9UYWJzVHJpZ2dlcj4KICAgICAgICAgICAgICAgIDxUYWJzVHJpZ2dlciB2YWx1ZT0ieWFybiI+eWFybjwvVGFic1RyaWdnZXI+CiAgICAgICAgICAgICAgICA8VGFic1RyaWdnZXIgdmFsdWU9InBucG0iPnBucG08L1RhYnNUcmlnZ2VyPgogICAgICAgICAgICAgICAgPFRhYnNUcmlnZ2VyIHZhbHVlPSJidW4iPmJ1bjwvVGFic1RyaWdnZXI+CiAgICAgICAgICAgICAgICA8VGFic1RyaWdnZXIgdmFsdWU9ImRvY2tlciIgZGlzYWJsZWQ+ZG9ja2VyIChTb29uKTwvVGFic1RyaWdnZXI+CiAgICAgICAgICAgICAgPC9UYWJzTGlzdD4KCiAgICAgICAgICAgICAgPFRhYnNDb250ZW50IHZhbHVlPSJucG0iIGNsYXNzTmFtZT0idy1mdWxsIG1pbi13LTAiPgogICAgICAgICAgICAgICAgPER5bmFtaWNDb2RlQmxvY2sKICAgICAgICAgICAgICAgICAgbGFuZz0iYmFzaCIKICAgICAgICAgICAgICAgICAgY29kZT17YCMgQ29weSBjb25maWcgJiBzdGFydApjcCBjb25maWcuZGVmYXVsdC50cyBjb25maWcudHMKbnBtIHJ1biBzdGFydGB9CiAgICAgICAgICAgICAgICAvPgogICAgICAgICAgICAgIDwvVGFic0NvbnRlbnQ+CiAgICAgICAgICAgICAgPFRhYnNDb250ZW50IHZhbHVlPSJ5YXJuIiBjbGFzc05hbWU9InctZnVsbCBtaW4tdy0wIj4KICAgICAgICAgICAgICAgIDxEeW5hbWljQ29kZUJsb2NrCiAgICAgICAgICAgICAgICAgIGxhbmc9ImJhc2giCiAgICAgICAgICAgICAgICAgIGNvZGU9e2AjIENvcHkgY29uZmlnICYgc3RhcnQKY3AgY29uZmlnLmRlZmF1bHQudHMgY29uZmlnLnRzCnlhcm4gc3RhcnRgfQogICAgICAgICAgICAgICAgLz4KICAgICAgICAgICAgICA8L1RhYnNDb250ZW50PgogICAgICAgICAgICAgIDxUYWJzQ29udGVudCB2YWx1ZT0icG5wbSIgY2xhc3NOYW1lPSJ3LWZ1bGwgbWluLXctMCI+CiAgICAgICAgICAgICAgICA8RHluYW1pY0NvZGVCbG9jawogICAgICAgICAgICAgICAgICBsYW5nPSJiYXNoIgogICAgICAgICAgICAgICAgICBjb2RlPXtgIyBDb3B5IGNvbmZpZyAmIHN0YXJ0CmNwIGNvbmZpZy5kZWZhdWx0LnRzIGNvbmZpZy50cwpwbnBtIHN0YXJ0YH0KICAgICAgICAgICAgICAgIC8+CiAgICAgICAgICAgICAgPC9UYWJzQ29udGVudD4KICAgICAgICAgICAgICA8VGFic0NvbnRlbnQgdmFsdWU9ImJ1biIgY2xhc3NOYW1lPSJ3LWZ1bGwgbWluLXctMCI+CiAgICAgICAgICAgICAgICA8RHluYW1pY0NvZGVCbG9jawogICAgICAgICAgICAgICAgICBsYW5nPSJiYXNoIgogICAgICAgICAgICAgICAgICBjb2RlPXtgIyBDb3B5IGNvbmZpZyAmIHN0YXJ0CmNwIGNvbmZpZy5kZWZhdWx0LnRzIGNvbmZpZy50cwpidW4gc3RhcnRgfQogICAgICAgICAgICAgICAgLz4KICAgICAgICAgICAgICA8L1RhYnNDb250ZW50PgogICAgICAgICAgICA8L1RhYnM+CiAgICAgICAgICA8L1N0ZXA+CiAgICAgICAgPC9TdGVwcz4KICAgICAgPC9zZWN0aW9uPgoKICAgICAgey8qIFBlcmZvcm1hbmNlICYgU2NhbGluZyAqL30KICAgICAgPHNlY3Rpb24gY2xhc3NOYW1lPSJncmlkIGdyaWQtY29scy0xIG1kOmdyaWQtY29scy0yIGdhcC04IGl0ZW1zLWNlbnRlciI+CiAgICAgICAgPGRpdj4KICAgICAgICAgIDxoMiBjbGFzc05hbWU9InRleHQtMnhsIGZvbnQtYm9sZCBtYi00IHRleHQtZmQtZm9yZWdyb3VuZCI+QXJjaGl0ZWN0dXJhbCBFZmZpY2llbmN5PC9oMj4KICAgICAgICAgIDxwIGNsYXNzTmFtZT0idGV4dC1mZC1tdXRlZC1mb3JlZ3JvdW5kIG1iLTQgbGVhZGluZy1yZWxheGVkIj4KICAgICAgICAgICAgTm9kZUxpbmsgY2FuIHJ1biBpbiBhIHNpbmdsZSBwcm9jZXNzIG9yIGRpc3RyaWJ1dGUgcGxheWJhY2sgYWNyb3NzIHdvcmtlcnMuIE1lbW9yeSB1c2UgZGVwZW5kcyBvbiB0aGUgZGVwbG95bWVudCwgaW5jbHVkaW5nIHdvcmtlciBjb3VudCwgZW5hYmxlZCBzb3VyY2VzIGFuZCBwbHVnaW5zLCBhbmQgYWN0aXZlIHBsYXllcnMuCiAgICAgICAgICA8L3A+CiAgICAgICAgICA8dWwgY2xhc3NOYW1lPSJzcGFjZS15LTMiPgogICAgICAgICAgICA8bGkgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMyI+CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciBtaW4tdy04IGgtOCBweC0yIHctZml0IHNocmluay0wIHJvdW5kZWQtZnVsbCBiZy1mZC1wcmltYXJ5LzEwIHRleHQtZmQtcHJpbWFyeSBmb250LWJvbGQgdGV4dC14cyBib3JkZXIgYm9yZGVyLWZkLXByaW1hcnkvMjAiPgogICAgICAgICAgICAgICAgTG9jYWwKICAgICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJ0ZXh0LXNtIGZvbnQtbWVkaXVtIHRleHQtZmQtZm9yZWdyb3VuZCI+U2luZ2xlLVByb2Nlc3MgT3BlcmF0aW9uPC9zcGFuPgogICAgICAgICAgICA8L2xpPgogICAgICAgICAgICA8bGkgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMyI+CiAgICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWNlbnRlciBtaW4tdy04IGgtOCBweC0yIHctZml0IHNocmluay0wIHJvdW5kZWQtZnVsbCBiZy1ncmVlbi01MDAvMTAgdGV4dC1ncmVlbi02MDAgZGFyazp0ZXh0LWdyZWVuLTQwMCBmb250LWJvbGQgdGV4dC14cyBib3JkZXIgYm9yZGVyLWZkLWJvcmRlciI+CiAgICAgICAgICAgICAgICBTY2FsYWJsZQogICAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9InRleHQtc20gZm9udC1tZWRpdW0gdGV4dC1mZC1mb3JlZ3JvdW5kIj5Db25maWd1cmFibGUgUGxheWJhY2sgV29ya2Vyczwvc3Bhbj4KICAgICAgICAgICAgPC9saT4KICAgICAgICAgICAgPGxpIGNsYXNzTmFtZT0iZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTMiPgogICAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0iZmxleCBpdGVtcy1jZW50ZXIganVzdGlmeS1jZW50ZXIgbWluLXctOCBoLTggcHgtMiB3LWZpdCBzaHJpbmstMCByb3VuZGVkLWZ1bGwgYmctYmx1ZS01MDAvMTAgdGV4dC1ibHVlLTYwMCBkYXJrOnRleHQtYmx1ZS00MDAgZm9udC1ib2xkIHRleHQteHMgYm9yZGVyIGJvcmRlci1mZC1ib3JkZXIiPgogICAgICAgICAgICAgICAgUmVhbC10aW1lCiAgICAgICAgICAgICAgPC9zcGFuPgogICAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0idGV4dC1zbSBmb250LW1lZGl1bSB0ZXh0LWZkLWZvcmVncm91bmQiPlJlYWwtVGltZSBBdWRpbyBQcm9jZXNzaW5nPC9zcGFuPgogICAgICAgICAgICA8L2xpPgogICAgICAgICAgPC91bD4KICAgICAgICA8L2Rpdj4KICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iYmctZmQtY2FyZCB0ZXh0LWZkLWNhcmQtZm9yZWdyb3VuZCBwLTYgcm91bmRlZC14bCBib3JkZXIgYm9yZGVyLWZkLWJvcmRlciBzaGFkb3ctc20iPgogICAgICAgICAgPGgzIGNsYXNzTmFtZT0iZm9udC1zZW1pYm9sZCBtYi0yIj5UaGUgU2NhbGluZyBBZHZhbnRhZ2U8L2gzPgogICAgICAgICAgPHAgY2xhc3NOYW1lPSJ0ZXh0LXNtIHRleHQtZmQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIFdvcmtlciBtb2RlIHNlcGFyYXRlcyBwbGF5YmFjayBwcm9jZXNzaW5nIGZyb20gdGhlIG1haW4gc2VydmVyLiBNZWFzdXJlIG1lbW9yeSBhbmQgcGxheWJhY2sgcGVyZm9ybWFuY2Ugd2l0aCB5b3VyIG93biB3b3JrZXIgc2V0dGluZ3MgYW5kIGEgcmVwcmVzZW50YXRpdmUgd29ya2xvYWQgYmVmb3JlIHNpemluZyBhIGRlcGxveW1lbnQuCiAgICAgICAgICA8L3A+CiAgICAgICAgPC9kaXY+CiAgICAgIDwvc2VjdGlvbj4KCiAgICAgIHsvKiBGb290ZXIgLyBDb21tdW5pdHkgKi99CiAgICAgIDxzZWN0aW9uIGNsYXNzTmFtZT0idGV4dC1jZW50ZXIgcHktOCBib3JkZXItdCBib3JkZXItZmQtYm9yZGVyIj4KICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtbGcgZm9udC1tZWRpdW0gbWItNCB0ZXh0LWZkLWZvcmVncm91bmQiPkpvaW4gdGhlIENvbW11bml0eTwvcD4KICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBmbGV4LXdyYXAganVzdGlmeS1jZW50ZXIgZ2FwLTQgbWItOCI+CiAgICAgICAgICA8YQogICAgICAgICAgICBocmVmPSJodHRwczovL2Rpc2NvcmQuZ2cvdVB2ZU5mVHVDSiIKICAgICAgICAgICAgY2xhc3NOYW1lPSJ0ZXh0LWZkLW11dGVkLWZvcmVncm91bmQgaG92ZXI6dGV4dC1mZC1wcmltYXJ5IHRyYW5zaXRpb24tY29sb3JzIgogICAgICAgICAgPgogICAgICAgICAgICBQZXJmb3JtYW5DIERpc2NvcmQKICAgICAgICAgIDwvYT4KICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0iaGlkZGVuIG1kOmlubGluZSB0ZXh0LWZkLW11dGVkLWZvcmVncm91bmQvNTAiPuKAojwvc3Bhbj4KICAgICAgICAgIDxhCiAgICAgICAgICAgIGhyZWY9Imh0dHBzOi8vZGlzY29yZC5nZy9memprc1dTNjV2IgogICAgICAgICAgICBjbGFzc05hbWU9InRleHQtZmQtbXV0ZWQtZm9yZWdyb3VuZCBob3Zlcjp0ZXh0LWZkLXByaW1hcnkgdHJhbnNpdGlvbi1jb2xvcnMiCiAgICAgICAgICA+CiAgICAgICAgICAgIEVjbGlwdGlhIERpc2NvcmQgU2VydmVyCiAgICAgICAgICA8L2E+CiAgICAgICAgPC9kaXY+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9InRleHQtc20gdGV4dC1mZC1tdXRlZC1mb3JlZ3JvdW5kIHNwYWNlLXktMiI+CiAgICAgICAgICA8cD4KICAgICAgICAgICAgTWFkZSB3aXRoIOKaoSBhbmQgY3VyaW9zaXR5IGJ5IFBlcmZvcm1hbkMgYW5kIEVjbGlwdGlhIPCfkpkKICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJtbC0yIGlubGluZS1ibG9jayBweC0yIHB5LTAuNSByb3VuZGVkIHRleHQtWzEwcHhdIGJnLXllbGxvdy0xMDAgZGFyazpiZy15ZWxsb3ctOTAwLzMwIHRleHQteWVsbG93LTcwMCBkYXJrOnRleHQteWVsbG93LTQwMCBmb250LWJvbGQgdHJhY2tpbmctd2lkZXIiPgogICAgICAgICAgICAgIEJSQVpJTCDwn4en8J+HtwogICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICA8L3A+CiAgICAgICAgICA8cD5SZWxlYXNlZCB1bmRlciB0aGUgQlNEIDItQ2xhdXNlIExpY2Vuc2UuPC9wPgogICAgICAgIDwvZGl2PgogICAgICA8L3NlY3Rpb24+CiAgICA8L2Rpdj4KICApOwp9Cg==
+import Link from 'next/link';
+import { Tab, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/tabs';
+import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
+import { Step, Steps } from '@/components/steps';
+
+export default function HomePage() {
+  return (
+    <div className="flex flex-col gap-16 py-8 px-4 md:px-8 w-full max-w-[90%] 2xl:max-w-[80%] 4k:max-w-[70%] mx-auto text-fd-foreground overflow-x-hidden transition-all duration-300">
+      {/* Hero Section */}
+      <section className="flex flex-col items-center text-center gap-6 pt-10">
+        <div className="relative max-w-full">
+          {/* Background Glow using Primary color */}
+          <div className="absolute inset-0 bg-fd-primary/10 blur-3xl rounded-full" />
+          <img
+            src="https://github.com/1Lucas1apk/lab/blob/master/mwc2h6q%20-%20Imgur.png?raw=true"
+            alt="NodeLink Banner"
+            className="relative w-full h-auto rounded-xl shadow-lg border border-fd-border bg-fd-card"
+          />
+        </div>
+
+        <div className="space-y-4 max-w-2xl 4k:max-w-4xl px-2">
+          <h1 className="text-4xl md:text-6xl 2xl:text-7xl 4k:text-9xl font-bold bg-clip-text text-transparent bg-linear-to-b from-fd-primary to-fd-primary/60">
+            NodeLink
+          </h1>
+          <p className="text-lg md:text-xl 2xl:text-2xl 4k:text-4xl text-fd-foreground font-medium">
+            A high-performance standalone audio engine built entirely in Node.js.
+          </p>
+          <p className="text-sm md:text-base 2xl:text-lg 4k:text-2xl text-fd-muted-foreground">
+            Lightweight, modular, and optimized for deterministic real-time delivery. <br className="hidden md:inline" />
+            Designed to stand alone as a robust audio mesh for modern applications. 🌿
+          </p>
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link
+            href="/docs"
+            className="bg-fd-primary text-fd-primary-foreground px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-fd-primary/90 transition-colors shadow-sm"
+          >
+            Get Started
+          </Link>
+          <a
+            href="https://github.com/PerformanC/NodeLink"
+            target="_blank"
+            rel="noreferrer"
+            className="border border-fd-border bg-fd-background px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-fd-accent hover:text-fd-accent-foreground transition-colors"
+          >
+            View on GitHub
+          </a>
+        </div>
+      </section>
+
+      {/* Bento Grid Features Section */}
+      <section>
+        <div className="mb-8 text-center px-2">
+          <h2 className="text-2xl md:text-3xl font-bold text-fd-foreground">Why NodeLink?</h2>
+          <p className="text-sm md:text-base text-fd-muted-foreground mt-2">
+            Built for modern infrastructure, designed for performance.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-[minmax(180px,auto)]">
+          {/* Feature 1: The Core (Large) */}
+          <div className="md:col-span-2 relative overflow-hidden rounded-2xl border border-fd-border bg-linear-to-br from-fd-card to-fd-background p-6 md:p-8 transition-all hover:shadow-lg hover:border-fd-primary/20 group">
+            <div className="absolute top-0 right-0 p-8 opacity-10 font-black text-6xl md:text-9xl select-none pointer-events-none group-hover:opacity-20 transition-opacity">
+              JS
+            </div>
+            <div className="relative z-10 flex flex-col justify-between h-full gap-4">
+              <div className="w-12 h-12 bg-yellow-500/10 rounded-lg flex items-center justify-center border border-yellow-500/20 text-2xl">
+                📦
+              </div>
+              <div>
+                <h3 className="text-lg md:text-xl font-bold mb-2">100% Node.js</h3>
+                <p className="text-sm md:text-base text-fd-muted-foreground max-w-md">
+                  No external runtimes. No Java installation required. NodeLink compiles
+                  natively and runs anywhere Node.js runs, making deployment simpler than ever.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Feature 2: Audio Filters (Visual) */}
+          <div className="md:col-span-1 rounded-2xl border border-fd-border bg-fd-card p-6 flex flex-col justify-between hover:border-fd-primary/50 transition-colors group gap-4">
+            <div className="flex gap-1 h-12 md:h-16 items-end opacity-70 group-hover:opacity-100 transition-opacity">
+              {[40, 70, 30, 85, 50, 90, 60].map((h, i) => (
+                <div key={i} className="flex-1 bg-fd-primary rounded-t-sm" style={{ height: `${h}%` }} />
+              ))}
+            </div>
+            <div>
+              <h3 className="text-lg font-bold mb-1">Real-time Filters</h3>
+              <p className="text-sm text-fd-muted-foreground">
+                Built-in EQ, Timescale, Tremolo, and Compressor with zero latency.
+              </p>
+            </div>
+          </div>
+
+          {/* Feature 3: Native Audio (Technical) */}
+          <div className="md:col-span-1 rounded-2xl border border-fd-border bg-fd-card p-6 hover:bg-fd-accent/10 transition-colors">
+            <div className="w-10 h-10 bg-blue-500/10 rounded-lg flex items-center justify-center mb-4 border border-blue-500/20 text-xl">
+              ⚡
+            </div>
+            <h3 className="text-lg font-bold mb-1">Native Audio</h3>
+            <p className="text-sm text-fd-muted-foreground">
+              Powered by Rust bindings and WebAssembly for precise, bit-perfect audio processing (AAC uses WASM).
+            </p>
+          </div>
+
+          {/* Feature 4: Sources (List) */}
+          <div className="md:col-span-1 rounded-2xl border border-fd-border bg-fd-card p-6 relative overflow-hidden">
+            <div className="absolute -right-4 -top-4 opacity-5 rotate-12 text-6xl">🌐</div>
+            <h3 className="text-lg font-bold mb-3">Multi-Source Support</h3>
+            <div className="flex flex-wrap gap-2">
+              {['YouTube', 'Spotify', 'SoundCloud', 'Deezer', 'Twitch', 'Apple Music'].map((src) => (
+                <span key={src} className="px-2 py-1 text-xs font-medium rounded-md bg-fd-secondary text-fd-secondary-foreground border border-fd-border">
+                  {src}
+                </span>
+              ))}
+              <span className="px-2 py-1 text-xs font-medium text-fd-muted-foreground">+ more</span>
+            </div>
+          </div>
+
+          {/* Feature 5: Clustering (Wide) */}
+          <div className="md:col-span-1 rounded-2xl border border-fd-border bg-linear-to-b from-fd-card to-fd-accent/5 p-6 flex flex-col justify-center">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
+              <div className="w-3 h-3 rounded-full bg-green-500/50" />
+              <div className="w-3 h-3 rounded-full bg-green-500/50" />
+            </div>
+            <h3 className="text-lg font-bold mb-1">Smart Clustering</h3>
+            <p className="text-sm text-fd-muted-foreground">
+              Worker-based model scales automatically across CPU cores.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Quick Start - Grid Fix Applied */}
+      <section className="bg-fd-card text-fd-card-foreground border border-fd-border rounded-xl p-6 md:p-8 max-w-full overflow-hidden">
+        <h2 className="text-2xl font-bold mb-4">Quick Start</h2>
+        <p className="text-fd-muted-foreground mb-4">
+          Get up and running in seconds. NodeLink requires Node.js v22 or higher.
+        </p>
+
+        <Steps>
+          <Step>
+            <h3 className="font-semibold text-fd-foreground mb-2">Clone the repository</h3>
+            {/* The "grid grid-cols-1" wrapper forces children to respect the container width */}
+            <div className="w-full grid grid-cols-1">
+              <DynamicCodeBlock
+                lang='shell'
+                code={`git clone https://github.com/PerformanC/NodeLink.git`}
+              />
+            </div>
+          </Step>
+          <Step>
+            <h3 className="font-semibold text-fd-foreground mb-2">Enter directory</h3>
+            <div className="w-full grid grid-cols-1">
+              <DynamicCodeBlock
+                lang='shell'
+                code={`cd NodeLink`}
+              />
+            </div>
+          </Step>
+          <Step>
+            <h3 className="font-semibold text-fd-foreground mb-2">Install & Run</h3>
+            {/* Grid fix applied to Tabs as well */}
+            <Tabs defaultValue="npm" className="w-full grid grid-cols-1">
+              <TabsList className="flex flex-wrap h-auto justify-start gap-1 mb-2">
+                <TabsTrigger value="npm">npm</TabsTrigger>
+                <TabsTrigger value="yarn">yarn</TabsTrigger>
+                <TabsTrigger value="pnpm">pnpm</TabsTrigger>
+                <TabsTrigger value="bun">bun</TabsTrigger>
+                <TabsTrigger value="docker" disabled>docker (Soon)</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="npm" className="w-full min-w-0">
+                <DynamicCodeBlock
+                  lang="bash"
+                  code={`# Copy config & start
+cp config.default.ts config.ts
+npm run start`}
+                />
+              </TabsContent>
+              <TabsContent value="yarn" className="w-full min-w-0">
+                <DynamicCodeBlock
+                  lang="bash"
+                  code={`# Copy config & start
+cp config.default.ts config.ts
+yarn start`}
+                />
+              </TabsContent>
+              <TabsContent value="pnpm" className="w-full min-w-0">
+                <DynamicCodeBlock
+                  lang="bash"
+                  code={`# Copy config & start
+cp config.default.ts config.ts
+pnpm start`}
+                />
+              </TabsContent>
+              <TabsContent value="bun" className="w-full min-w-0">
+                <DynamicCodeBlock
+                  lang="bash"
+                  code={`# Copy config & start
+cp config.default.ts config.ts
+bun start`}
+                />
+              </TabsContent>
+            </Tabs>
+          </Step>
+        </Steps>
+      </section>
+
+      {/* Performance & Scaling */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <div>
+          <h2 className="text-2xl font-bold mb-4 text-fd-foreground">Architectural Efficiency</h2>
+          <p className="text-fd-muted-foreground mb-4 leading-relaxed">
+            NodeLink can run in a single process or distribute playback across workers. Memory use depends on the deployment, including worker count, enabled sources and plugins, and active players.
+          </p>
+          <ul className="space-y-3">
+            <li className="flex items-center gap-3">
+              <span className="flex items-center justify-center min-w-8 h-8 px-2 w-fit shrink-0 rounded-full bg-fd-primary/10 text-fd-primary font-bold text-xs border border-fd-primary/20">
+                Local
+              </span>
+              <span className="text-sm font-medium text-fd-foreground">Single-Process Operation</span>
+            </li>
+            <li className="flex items-center gap-3">
+              <span className="flex items-center justify-center min-w-8 h-8 px-2 w-fit shrink-0 rounded-full bg-green-500/10 text-green-600 dark:text-green-400 font-bold text-xs border border-fd-border">
+                Scalable
+              </span>
+              <span className="text-sm font-medium text-fd-foreground">Configurable Playback Workers</span>
+            </li>
+            <li className="flex items-center gap-3">
+              <span className="flex items-center justify-center min-w-8 h-8 px-2 w-fit shrink-0 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold text-xs border border-fd-border">
+                Real-time
+              </span>
+              <span className="text-sm font-medium text-fd-foreground">Real-Time Audio Processing</span>
+            </li>
+          </ul>
+        </div>
+        <div className="bg-fd-card text-fd-card-foreground p-6 rounded-xl border border-fd-border shadow-sm">
+          <h3 className="font-semibold mb-2">The Scaling Advantage</h3>
+          <p className="text-sm text-fd-muted-foreground">
+            Worker mode separates playback processing from the main server. Measure memory and playback performance with your own worker settings and a representative workload before sizing a deployment.
+          </p>
+        </div>
+      </section>
+
+      {/* Footer / Community */}
+      <section className="text-center py-8 border-t border-fd-border">
+        <p className="text-lg font-medium mb-4 text-fd-foreground">Join the Community</p>
+        <div className="flex flex-wrap justify-center gap-4 mb-8">
+          <a
+            href="https://discord.gg/uPveNfTuCJ"
+            className="text-fd-muted-foreground hover:text-fd-primary transition-colors"
+          >
+            PerformanC Discord
+          </a>
+          <span className="hidden md:inline text-fd-muted-foreground/50">•</span>
+          <a
+            href="https://discord.gg/fzjksWS65v"
+            className="text-fd-muted-foreground hover:text-fd-primary transition-colors"
+          >
+            Ecliptia Discord Server
+          </a>
+        </div>
+        <div className="text-sm text-fd-muted-foreground space-y-2">
+          <p>
+            Made with ⚡ and curiosity by PerformanC and Ecliptia 💙
+            <span className="ml-2 inline-block px-2 py-0.5 rounded text-[10px] bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 font-bold tracking-wider">
+              BRAZIL 🇧🇷
+            </span>
+          </p>
+          <p>Released under the BSD 2-Clause License.</p>
+        </div>
+      </section>
+    </div>
+  );
+}
