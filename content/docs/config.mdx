@@ -83,6 +83,12 @@ in `config.default.ts`. Leave `enabled` off if you manage upgrades yourself. In
 Docker, update by pulling the intended image and recreating the container
 instead. See the [Docker guide](/docs/advanced/docker).
 
+The startup check for core dependency updates is separate from the server
+updater. On affected builds, it can attempt to install dependency updates
+before the server starts listening, even with `server.autoUpdate.enabled`
+set to `false`. See [Docker troubleshooting](/docs/advanced/docker#troubleshooting)
+for the missing-Git log signature.
+
 <TypeTable
   type={{
     enabled: {
