@@ -1062,6 +1062,59 @@ Do not assume an older image supports the same metadata injection.
 }
 ```
       </Accordion>
+      <Accordion title="Verify metadata in a Docker source build">
+Run these commands from a Git checkout that contains both `Dockerfile` and
+`docker-compose.yml`. Use them only if that checkout’s Dockerfile declares
+`GIT_COMMIT`, `GIT_BRANCH`, and `BUILD_TIME`. These build arguments do not
+change the metadata in an image you pull from a registry.
+
+**PowerShell (Windows)**
+
+```powershell
+$commit = git rev-parse HEAD
+$branch = git rev-parse --abbrev-ref HEAD
+$buildTime = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+$buildArgs = @(
+  "--build-arg", "GIT_COMMIT=$commit",
+  "--build-arg", "GIT_BRANCH=$branch",
+  "--build-arg", "BUILD_TIME=$buildTime"
+)
+docker compose build @buildArgs
+if ($LASTEXITCODE -eq 0) { docker compose up -d }
+```
+
+**Bash or Dash**
+
+```sh
+docker compose build \
+  --build-arg "GIT_COMMIT=$(git rev-parse HEAD)" \
+  --build-arg "GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD)" \
+  --build-arg "BUILD_TIME=$(date +%s)000" &&
+  docker compose up -d
+```
+
+**Fish**
+
+```fish
+set -l commit (git rev-parse HEAD)
+set -l branch (git rev-parse --abbrev-ref HEAD)
+set -l build_seconds (date +%s)
+docker compose build \
+  --build-arg "GIT_COMMIT=$commit" \
+  --build-arg "GIT_BRANCH=$branch" \
+  --build-arg "BUILD_TIME=$build_seconds"000
+and docker compose up -d
+```
+
+After startup, call `GET /v4/info` with the configured `Authorization`
+header. Compare `git.commit` with the checkout SHA (the server may shorten
+it) and check `git.branch`. A detached checkout reports `HEAD` unless you
+supply a branch name explicitly. When the runtime uses the supplied build
+arguments, `BUILD_TIME` is a Unix timestamp in milliseconds; it appears
+in both `buildTime` and `git.commitTime`, even though the example passes
+the build time, not the commit date. Metadata already embedded by the build
+takes precedence over these environment values.
+      </Accordion>
     </Accordions>
   </ApiSection>
 </ApiCard>
