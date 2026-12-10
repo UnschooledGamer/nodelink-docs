@@ -47,7 +47,12 @@ NodeLink uses a **Cluster Architecture**. This means your plugin runs in multipl
   </Card>
 </div>
 
-When specialized source workers are enabled, NodeLink also initializes plugins with `context.type === "source-worker"`. Register a source in the context that performs your source work, not just the playback worker. For a setup without specialized source workers, test registration in the processes that resolve sources and open audio.
+When specialized source workers are enabled, NodeLink also initializes plugins
+with `context.type === 'source-worker'`. This hook is not interchangeable with
+the playback-worker hook. In the stable and development implementations
+described here, the source-worker initialization hook does not expose the
+playback worker's `registerSource()` method. See [Register Source](#register-source)
+before using a custom provider with source-worker delegation.
 
 ### Directory Structure
 
@@ -184,7 +189,9 @@ These methods are available when `context.type === 'worker'`.
 
 ### Register Source
 
-Add a new platform support.
+Register a source object by name in the current playback worker. This adds it
+to that worker's source registry; it does not automatically route incoming
+searches or URLs to the new provider.
 
 **Signature:** `nodelink.registerSource(name, sourceObject)`
 
@@ -195,17 +202,28 @@ Add a new platform support.
   }}
 />
 
-**Source Class Interface:**
+<Callout type="warn" title="Registration does not enable a search prefix">
+  The lookup tables used for search are separate from the playback worker's
+  source registry. Declaring `searchTerms` does not add an alias there. For
+  example, the class below does not make `mysearch:query` work through
+  `GET /v4/loadtracks`. The bundled sample's `searchTermMap` is not the lookup
+  table used by these builds. Do not rely on writing either internal map as a
+  public plugin API.
+</Callout>
+
+**Source class scaffold:** The methods below show the shape of the provider
+interface. They do not implement a provider and should not be copied as a
+working search or playback integration.
 
 ```javascript
 class MySource {
   constructor(nodelink) {
     this.nodelink = nodelink;
     this.sourceName = 'mysource';
-    this.searchTerms = ['mysearch']; // Enables mysearch:query
+    this.searchTerms = ['mysearch']; // Metadata only for this scaffold
   }
 
-  // Handle 'mysearch:query'
+  // Search provider content after the request has been routed here
   async search(query) { 
     // Return { loadType: 'search', data: [tracks] }
   }
@@ -225,6 +243,13 @@ class MySource {
   }
 }
 ```
+
+If you develop a custom source, validate it against the NodeLink build and worker
+configuration you plan to run. On a test instance, check that an authenticated
+`GET /v4/loadtracks` request reaches your provider and returns a known fixture
+for both a search and a direct URL. Then verify that the returned track opens
+and plays. Repeat with specialized source workers enabled and disabled; a
+registration log alone does not confirm any of these steps.
 
 ### Register Filter
 
@@ -314,5 +339,8 @@ nodelink.registerWorkerInterceptor(async (type, payload) => {
 4.  **No Blocking:** Never block the event loop in `worker` context. Audio will stutter immediately.
 
 <Callout type="info" title="Need Examples?">
-  Check out the built-in `nodelink-sample-plugin` in the `plugins/` directory of the repository for a fully working reference implementation.
+  The bundled `nodelink-sample-plugin` in the repository's `plugins/` directory
+  illustrates the lifecycle hooks and registration calls. Its custom source
+  returns empty results for search and resolution and does not open a stream.
+  Use it as a scaffold, not as a working provider.
 </Callout>
