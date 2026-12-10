@@ -680,6 +680,71 @@ curl --fail -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0
   </ApiSection>
 </ApiCard>
 
+## HTTP Audio Without Discord Players
+
+Development builds that support `playback.disablePlayers` can run without
+Discord player sessions. The flag defaults to `false`. You do not need to
+enable it just to make an HTTP audio request.
+
+| Interface | With `playback.disablePlayers: true` |
+| --- | --- |
+| REST under `/v4/sessions/{sessionId}` | Authenticated requests return `404`. |
+| Main WebSocket and voice relay | Upgrades at `/v4/websocket` and `/v4/websocket/voice/{guildId}` are rejected with `404`. |
+| `/v4/trackstream`, `/v4/loadstream`, and HLS | Enable the relevant `api` flag separately. These endpoints do not require a Discord session. |
+| YouTube live chat WebSocket | Not disabled by this player flag. It still needs its normal request headers and a configured source that supports live chat. |
+
+## HLS Audio Output
+
+<Callout type="info" title="Development builds">
+  This is NodeLink’s HLS output API, available only in builds that include
+  `api.enableHlsEndpoint`. A provider returning an HLS URL from
+  `/v4/trackstream` is a separate feature.
+</Callout>
+
+Add `enableHlsEndpoint: true` to the existing `api` block and restart
+NodeLink. Begin with a seekable track of known duration. Clients must support
+Opus in fragmented MP4 and send the NodeLink `Authorization` header with
+every request, including the URLs loaded from the playlist. Keep the
+password in a trusted client or backend; do not add it to playlist URLs
+or expose it in a public player.
+
+<ApiCard name="HLS Playlist" method="GET" url="/v4/hls/playlist.m3u8" description="Return an HLS manifest for an encoded track.">
+  <ApiSection title="Query Parameters">
+    <ApiSchema name="encodedTrack" type="string" required description="Encoded track from the loadTracks response. URL-encode it as a query value." />
+    <ApiSchema name="segmentDuration" type="number" description="Target segment duration in seconds, from 1 to 15. Defaults to 4; the last advertised VOD segment can be shorter." />
+    <ApiSchema name="volume" type="number" description="Volume from 0 to 1000. Defaults to 100." />
+    <ApiSchema name="filters" type="JSON string" description="Optional playback filters object. URL-encode it as a query value." />
+  </ApiSection>
+
+  <ApiSection title="Fetch the Playlist">
+```bash
+curl --fail --get "$NODELINK_URL/v4/hls/playlist.m3u8" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK"
+```
+  </ApiSection>
+
+  <ApiSection title="Playlist and Fragments">
+    The response is an M3U8 playlist. The initialization URI points to
+    `/v4/hls/init.mp4` and media URIs point to `/v4/hls/segment.m4s`.
+    Resolve relative URIs against the playlist URL and retain their query
+    strings. If a session expires, request a new playlist using the original
+    encoded track.
+  </ApiSection>
+</ApiCard>
+
+<Callout type="warn" title="Use the full playlist URL">
+  Request `/v4/hls/playlist.m3u8` rather than the slashless
+  `/v4/hls` alias. The alias can return a manifest, but its relative fragment
+  paths resolve outside `/v4/hls/`. Tracks marked as live or without a known
+  duration do not get playable media entries in the current manifest.
+</Callout>
+
+A `401` means the request lacks valid authentication. An authenticated
+`404` on the playlist can mean HLS is disabled or the build does not include
+the endpoint. On a fragment URL taken from a working playlist, a `404` can
+mean its HLS session has expired.
+
 ## Source Health
 
 <Callout type="info">

@@ -10,6 +10,28 @@ import { Callout } from 'fumadocs-ui/components/callout';
 
 The configuration file controls the server behavior, audio quality, sources, and cluster scaling.
 
+## Configuration Files and Environment Variables
+
+Start with `config.default.ts` from the same checkout or image as the server.
+Put instance-specific settings in `config.ts` rather than editing the shipped
+defaults. Keep a backup before upgrading an existing installation.
+
+Environment variables use the `NODELINK_` prefix. Join nested keys with
+underscores and uppercase each key as written; do not split camelCase words.
+For example, `server.port` becomes `NODELINK_SERVER_PORT` and, on builds that
+serve HLS, `api.enableHlsEndpoint` becomes `NODELINK_API_ENABLEHLSENDPOINT`.
+Use `true` or `false` for boolean settings.
+
+<Callout type="info" title="Development bootstrap">
+  Development builds load `config.ts` before the legacy `config.js`, migrate
+  old settings and merge them with the shipped defaults. On a writable working
+  directory, a legacy `config.js` can produce a new `config.ts`. Startup then
+  applies environment overrides to the running configuration. For example,
+  `NODELINK_SERVER_PORT=3100` changes the running port without writing that
+  value back to `config.ts`. Check both the file and the process environment
+  when troubleshooting a setting that appears to be ignored.
+</Callout>
+
 ## Server Settings
 
 Core settings for the server instance.
@@ -105,6 +127,9 @@ Settings related to worker clustering and auto-scaling behavior.
 
 ### Specialized Source Workers
 
+The following table describes the stable worker layout. Development builds
+use the [source worker limits](#development-source-worker-limits) below.
+
 <TypeTable
   type={{
     enabled: {
@@ -134,6 +159,24 @@ Settings related to worker clustering and auto-scaling behavior.
     }
   }}
 />
+
+### Development Source Worker Limits
+
+These settings live under `cluster.specializedSourceWorker`. They apply to
+dedicated source processes, not to the playback worker pool.
+
+| Setting | Shipped default | Behavior |
+| --- | --- | --- |
+| `maxConcurrentTasks` | `64` | Concurrent non-stream operations per source process, such as catalog lookups. |
+| `maxConcurrentStreams` | `32` | Concurrent stream operations and active worker transports per source process. |
+| `maxQueuedTasks` | `512` | Combined limit for waiting tasks and streams per source process. Requests that need to queue can be rejected when it is full. |
+
+During migration, a numeric `tasksPerWorker` supplies `maxConcurrentTasks`
+only if the new key is unset. `microWorkers` is dropped; it does not multiply
+the new limit. Recheck capacity after upgrading instead of assuming the old
+per-thread limit and the new per-process limit are equivalent. The
+[provider lifecycle settings](#source-worker-lifecycle) control initialization
+and idle cleanup separately from these request limits.
 
 ### Hibernation
 
@@ -941,6 +984,28 @@ Plays audio files hosted on Google Drive. Use the `gdsearch:` prefix or a direct
 />
 
 ---
+
+## HTTP Audio Endpoints
+
+<TypeTable
+  type={{
+    'api.enableHlsEndpoint': {
+      description: 'Enables the HLS output endpoints in development builds that include them.',
+      type: 'boolean',
+      default: 'false'
+    },
+    'playback.disablePlayers': {
+      description: 'Disables Discord player sessions in development builds that support this mode. HTTP audio endpoints have separate feature flags.',
+      type: 'boolean',
+      default: 'false'
+    }
+  }}
+/>
+
+See [HTTP audio without Discord players](/docs/api/nodelink-features#http-audio-without-discord-players)
+and [HLS audio output](/docs/api/nodelink-features#hls-audio-output) for the
+corresponding API behavior. These options are not available in the stable
+build covered by this reference.
 
 ## Source Health Monitoring
 

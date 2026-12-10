@@ -12,6 +12,11 @@ NodeLink uses WebSocket connections to provide real-time communication between t
 
 ## Connection
 
+Development builds running with `playback.disablePlayers: true` reject the
+main WebSocket and voice relay upgrades with `404`. See
+[HTTP audio without Discord players](/docs/api/nodelink-features#http-audio-without-discord-players)
+for which interfaces remain available.
+
 <ApiCard name="WebSocket Endpoint" method="WS" url="/v4/websocket" description="Connect to this endpoint to establish a WebSocket session.">
   <ApiSection title="Headers">
     <ApiSchema name="Authorization" type="string" required description="The server password defined in config.ts." />
