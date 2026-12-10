@@ -1535,17 +1535,25 @@ curl -X GET "http://your-server.com/v4/meaning?encodedTrack=QAAAAAMARFJpY2sgQXN0
     Enable `api.enableTrackStreamEndpoint` in `config.ts`. This endpoint returns
     JSON, not an audio body or a redirect. Available fields depend on the
     provider and resolver. Use [LoadStream](#loadstream) to receive audio bytes
-    from NodeLink itself.
+    from NodeLink itself. The `url`, when present, is supplied by the provider
+    and may expire. Treat it as sensitive and do not log or share it. To list
+    normalized formats without receiving a provider URL, use
+    [LoadStream format discovery](#loadstream) on a build that supports it.
   </ApiSection>
   <ApiSection title="Query Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="The base64 encoded track." />
     <ApiSchema name="itag" type="number" description="Target specific YouTube itag." />
   </ApiSection>
   <ApiSection title="Example Request">
+    Set `NODELINK_URL` to your server’s base URL, `NODELINK_PASSWORD` to its
+    password, and `ENCODED_TRACK` to an encoded track from LoadTracks. Omit
+    `itag` unless you want a provider-specific format.
 
 ```bash
-curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&itag=251" \
-          -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/trackstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "itag=251"
 ```
   </ApiSection>
   <ApiSection title="Response">
@@ -1592,21 +1600,25 @@ curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0
 
 <ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Returns audio bytes in the HTTP response without a Discord voice connection.">
   <ApiSection title="Configuration">
-    Requires enabling `api.enableLoadStreamEndpoint` in `config.ts`.
+    Enable `api.enableLoadStreamEndpoint` in `config.ts`. Use query parameters
+    with GET or a JSON object with POST. The examples use the same environment
+    variables as [TrackStream](#trackstream).
   </ApiSection>
   <ApiSection title="Query / Body Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="Base64 encoded track string." />
     <ApiSchema name="volume" type="number" description="Volume 0 to 1000 (default: 100)." />
     <ApiSchema name="position" type="number" description="Start position in milliseconds." />
-    <ApiSchema name="t" type="number" description="Alias of position (milliseconds)." />
-    <ApiSchema name="filters" type="object | string" description="JSON filters object (query can be JSON string)." />
+    <ApiSchema name="t" type="number" description="GET query alias of position (milliseconds)." />
+    <ApiSchema name="filters" type="object | string" description="Playback filters. URL-encode a JSON object in the GET query. Use a JSON object in the POST body." />
   </ApiSection>
   <ApiSection title="Stable PCM Example (GET)">
 
 ```bash
-curl --fail -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
-     -H "Authorization: yourPassword" \
-     --output track.pcm
+curl --fail --get "$NODELINK_URL/v4/loadstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "position=0" \
+  --output track.pcm
 ```
   </ApiSection>
   <ApiSection title="Stable PCM Example (POST)">
@@ -1622,21 +1634,51 @@ curl --fail -X POST "http://your-server.com/v4/loadstream" \
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Audio Stream">
-        The stable endpoint returns raw PCM with `Content-Type: audio/l16;rate=48000;channels=2`.
+        The stable endpoint returns headerless, signed 16-bit little-endian
+        PCM at 48 kHz, with two channels. NodeLink labels the response
+        `audio/l16;rate=48000;channels=2`; when importing the file manually,
+        select little-endian PCM explicitly.
+
+```bash
+ffplay -f s16le -ar 48000 -ch_layout stereo track.pcm
+```
       </Accordion>
     </Accordions>
   </ApiSection>
   <ApiSection title="Development Builds">
-    Builds with the output-format option support `format=raw` for PCM,
-    `format=wav` for WAV, `format=passthrough` for the source representation,
-    and `format=formats` for JSON format discovery. In those builds, omitting
-    `format` normally selects raw PCM, but selects passthrough when
-    `playback.disablePlayers` is enabled. Request the format explicitly when
-    supported and check the response before saving it as a PCM file.
+    Use the same `format` in the GET query or POST body whenever you need the
+    same audio representation. The stable endpoint in this reference does
+    not select a different format when you pass this parameter.
 
-    For finite PCM or WAV, `Range: bytes=0-` can return a complete `200`
-    response rather than `206`. Do not assume the same range behavior for
-    live streams or passthrough.
+| Value | Response |
+| --- | --- |
+| `raw` | Headerless PCM, using the same layout as the stable endpoint. |
+| `wav` | WAV with a RIFF header and 48 kHz stereo PCM. |
+| `passthrough` | Source audio bytes without PCM conversion. `original` and `source` are aliases. Use the returned `Content-Type`; do not assume the response is PCM. |
+| `formats` | JSON with normalized format entries, not audio. It can report source, protocol, selected itag, and range hints. It does not return the provider URL like TrackStream. |
+
+    With no `format`, development builds use raw PCM unless
+    `playback.disablePlayers` is enabled, in which case they use passthrough.
+    To request format discovery, use `format=formats`, `formats=true` or
+    `listFormats=true` in the GET query. In a JSON POST body, set
+    `"format": "formats"` or `"listFormats": true`. Optional `itag` selects
+    a provider format for discovery or passthrough where the provider
+    supports it.
+
+    HEAD can inspect the headers without downloading the body. For finite
+    raw PCM and WAV, supported byte ranges address the complete
+    representation, including the WAV header, and take precedence over
+    `position`. A satisfiable partial range returns `206`; an unsatisfiable
+    range can return `416` with `Content-Range`. A request for `bytes=0-`
+    can return a full `200` stream. Live streams and source passthrough
+    do not necessarily have the same range behavior.
+  </ApiSection>
+  <ApiSection title="Troubleshooting">
+    Check the status and `Content-Type` before sending the body to a decoder.
+    Both streaming endpoints require authentication (`401` without it) and
+    return `404` when their respective feature flags are disabled. A missing
+    `encodedTrack` returns `400`. Development LoadStream also returns `400`
+    for an unsupported output format.
   </ApiSection>
 </ApiCard>
 

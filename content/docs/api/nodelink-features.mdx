@@ -554,7 +554,9 @@ curl -X GET "http://your-server.com/v4/loadchapters?encodedTrack=QAAAAAMAM0hvdyB
 
 Use `/v4/trackstream` to resolve a provider URL as JSON. Use
 `/v4/loadstream` to receive audio bytes from NodeLink. Neither endpoint
-requires a Discord voice connection.
+requires a Discord voice connection. In the examples below, set
+`NODELINK_URL` to the server’s base URL, `NODELINK_PASSWORD` to its password,
+and `ENCODED_TRACK` to an encoded track from LoadTracks.
 
 <ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Resolve a provider URL and stream metadata without opening a Discord voice connection.">
   <ApiSection title="Configuration">
@@ -577,8 +579,10 @@ api: {
 
   <ApiSection title="Example Request">
 ```bash
-curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&itag=251" \
-     -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/trackstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "itag=251"
 ```
   </ApiSection>
 
@@ -659,9 +663,11 @@ api: {
 
   <ApiSection title="Stable PCM Example">
 ```bash
-curl --fail -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
-     -H "Authorization: yourPassword" \
-     --output track.pcm
+curl --fail --get "$NODELINK_URL/v4/loadstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "position=0" \
+  --output track.pcm
 ```
   </ApiSection>
 
@@ -674,7 +680,11 @@ curl --fail -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Audio Stream">
-        The stable endpoint returns raw PCM with `Content-Type: audio/l16;rate=48000;channels=2`.
+        The stable endpoint returns headerless, signed 16-bit little-endian
+        PCM, 48 kHz, stereo. Development builds can also return WAV, pass
+        through source bytes, or return a JSON format list. See the
+        [response format table](/docs/api/rest#loadstream) before opening a
+        response as raw audio.
       </Accordion>
     </Accordions>
   </ApiSection>
