@@ -70,6 +70,71 @@ Core settings for the server instance.
   This setting does not start Bun. Use `bun run start:bun` to run NodeLink under Bun; `npm run start` runs Node.js.
 </Callout>
 
+### Development Auto-Updates
+
+For a stable install that must stay on a particular release, choose a tag from
+[NodeLink Releases](https://github.com/PerformanC/NodeLink/releases) and upgrade
+it manually. The stable startup Git check can report changes on the configured
+upstream; it does not install them. A checkout at a tag may not have an
+upstream, so a Git check warning there does not mean the server is out of date.
+
+The settings below apply to development builds that ship `server.autoUpdate`
+in `config.default.ts`. Leave `enabled` off if you manage upgrades yourself. In
+Docker, update by pulling the intended image and recreating the container
+instead. See the [Docker guide](/docs/advanced/docker).
+
+<TypeTable
+  type={{
+    enabled: {
+      description: 'Allows automatic application at startup and enables periodic checks when checkInterval is positive. Turning it off does not suppress the startup availability check.',
+      type: 'boolean',
+      default: 'false'
+    },
+    channel: {
+      description: 'Selects the fallback branch for Git and the target branch for HTTP. An existing Git upstream takes precedence.',
+      type: "'dev' | 'stable'",
+      default: "'dev'"
+    },
+    checkOnBoot: {
+      description: 'Declared in the configuration, but not consulted by the current development startup check. false is not a way to prevent startup checks or startup auto-apply.',
+      type: 'boolean',
+      default: 'true'
+    },
+    checkInterval: {
+      description: 'Time between periodic checks in milliseconds. Set to 0 to disable the periodic check, not the startup check.',
+      type: 'number',
+      default: '3600000'
+    },
+    autoRestart: {
+      description: 'Declared in the configuration, but not consulted when applying an update. The current updater launches a replacement process after applying.',
+      type: 'boolean',
+      default: 'true'
+    },
+    forceRestart: {
+      description: 'By default, periodic updates wait until no players are registered. Set to true to allow an update while players are still registered, disconnecting client sessions.',
+      type: 'boolean',
+      default: 'false'
+    },
+    drainTimeout: {
+      description: 'Wait in milliseconds after closing active client WebSockets with code 5002 and before stopping the server for a periodic update.',
+      type: 'number',
+      default: '2000'
+    }
+  }}
+/>
+
+<Callout type="warn" title="The stable channel does not pin a release tag">
+  A Git checkout tracking `origin/dev` still checks `origin/dev` with
+  `channel: 'stable'`. Without an upstream, Git falls back to `origin/v3` for
+  `stable` or `origin/dev` for `dev`. The HTTP provider also reads branch
+  metadata, not the latest tagged release.
+</Callout>
+
+A paused player still counts as registered. With `forceRestart: false`, the
+periodic updater rechecks later instead of applying while such a player exists.
+The startup check is separate: if auto-apply is enabled and an update is
+available, it can apply before playback starts.
+
 ---
 
 ## Cluster & Scaling

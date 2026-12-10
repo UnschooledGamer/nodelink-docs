@@ -170,6 +170,20 @@ Here are specific errors you might encounter in your console or logs, and exactl
   Compare your file with `config.default.ts` from the **same NodeLink release**. NodeLink merges the user config over defaults and migrates known legacy fields at startup. Check the startup log for the loaded file and the effective setting before copying values or replacing a working configuration.
 </TroubleshootingCard>
 
+### Unexpected Version or Restart After an Update
+
+For a development Git checkout, use `git rev-parse --abbrev-ref --symbolic-full-name "@{u}"`
+to see the upstream the updater prefers. An error means this command could not
+resolve an upstream; inspect your branch setup and the
+[updater settings](/docs/config#development-auto-updates). Compare the running
+commit with your intended release tag rather than relying on the channel name.
+
+If you manage upgrades manually, turn off `server.autoUpdate.enabled` on builds
+that support it. A startup availability message can still appear.
+`checkOnBoot: false` and `autoRestart: false` do not stop automatic application
+and restart on the current development updater. For Docker, change the image
+used to recreate the container; these settings do not select a container tag.
+
 ### Cache Missing After a Restart or Update
 
 <TroubleshootingCard
