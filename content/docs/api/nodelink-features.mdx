@@ -392,21 +392,31 @@ Adds one extra YouTube API request per track start (100-300ms latency). Only wor
 <ApiCard name="LoadLyrics" method="GET" url="/v4/loadlyrics" description="Load synced or unsynced lyrics from multiple sources automatically.">
   <ApiSection title="Query Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="Base64 encoded track string" />
-    <ApiSchema name="lang" type="string" description="Language code for lyrics (e.g., 'en', 'es', 'pt', 'ja')" />
+    <ApiSchema name="lang" type="string" description="Requested language, if supported by the selected provider. For example: en, es, pt, or ja." />
   </ApiSection>
 
   <ApiSection title="Lyrics Sources">
-<Callout type="info" title="Source Priority">
-NodeLink can try the track's own lyrics provider. It then tries the enabled providers in `lyrics.preferredSources` order, followed by the remaining loaded providers. For YouTube, captions can be used for timing alignment and can serve as a fallback.
+<Callout type="info" title="Provider Selection">
+NodeLink can try the track’s own lyrics provider. It then considers enabled
+providers in `lyrics.preferredSources` order, followed by the remaining loaded
+providers. In development builds, a result with better timing coverage can
+outrank an earlier fallback result. YouTube captions can help with timing
+alignment or serve as a fallback.
 
-The `data.provider` field, when present, identifies the provider that returned the lyrics.
+For development-only provider selection, captions, and response details, see
+the [LoadLyrics REST reference](/docs/api/rest#loadlyrics). For raw LRCLIB YAML,
+see [LRCLIB Word Sync](/docs/config#lrclib-word-sync).
 </Callout>
   </ApiSection>
 
   <ApiSection title="Example Request">
+    Set `NODELINK_URL` to the server’s base URL, `NODELINK_PASSWORD` to its
+    password, and `ENCODED_TRACK` to an encoded track from LoadTracks.
 ```bash
-curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQXN0bGV5...&lang=en" \
-     -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/loadlyrics" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "lang=en"
 ```
   </ApiSection>
 
@@ -422,17 +432,17 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
     "provider": "youtube",
     "lines": [
       {
-        "text": "♪ We're no strangers to love ♪",
+        "text": "One sample line",
         "time": 18640,
         "duration": 3240
       },
       {
-        "text": "♪ You know the rules and so do I ♪",
+        "text": "A second sample line",
         "time": 22640,
         "duration": 4320
       },
       {
-        "text": "♪ A full commitment's what I'm thinking of ♪",
+        "text": "A final sample line",
         "time": 27640,
         "duration": 4100
       }
@@ -451,17 +461,17 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
     "provider": "genius",
     "lines": [
       {
-        "text": "We're no strangers to love",
+        "text": "One sample line",
         "time": 0,
         "duration": 0
       },
       {
-        "text": "You know the rules and so do I",
+        "text": "A second sample line",
         "time": 0,
         "duration": 0
       },
       {
-        "text": "A full commitment's what I'm thinking of",
+        "text": "A final sample line",
         "time": 0,
         "duration": 0
       }

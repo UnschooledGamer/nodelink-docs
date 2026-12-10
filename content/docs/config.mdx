@@ -1069,7 +1069,7 @@ Configuration for lyrics providers.
 <TypeTable
   type={{
     fallbackSource: {
-      description: 'Source to use if the primary fails.',
+      description: 'Legacy default retained in config.default.ts. Built-in lyrics lookup uses preferredSources, not this setting, for fallback order.',
       type: 'string',
       default: '"genius"'
     },
@@ -1077,7 +1077,7 @@ Configuration for lyrics providers.
     'genius.enabled': { type: 'boolean', default: 'true' },
     'musixmatch.enabled': { type: 'boolean', default: 'true' },
     preferredSources: {
-      description: 'Ordered provider preferences for fallback. An empty list uses the loaded provider order.',
+      description: 'Fallback provider order. An empty list uses loaded provider order. Development builds can prefer a later result with better timing coverage.',
       type: 'string[]',
       default: '[]'
     },
@@ -1092,16 +1092,34 @@ Configuration for lyrics providers.
     'letrasmus.enabled': { type: 'boolean', default: 'true' },
     'bilibili.enabled': { type: 'boolean', default: 'true' },
     'yandexmusic.enabled': { type: 'boolean', default: 'true' },
-    'applemusic.enabled': { type: 'boolean', default: 'true' },
-    'applemusic.advanceSearch': {
-      description: 'Uses YTMusic to match title/artist for better accuracy.',
+    'lrclib.enableWordSync': {
+      description: 'Development builds only. Include raw Lyricsfile YAML in a matching LRCLIB REST response when the upstream entry provides it.',
       type: 'boolean',
-      default: 'true'
+      default: 'false'
     }
   }}
 />
 
 **Enabled providers in the example defaults:** YouTube, Genius, Musixmatch, Deezer, LRCLib, Letras.mus.br, Bilibili, Yandex Music, and Monochrome. Check the `lyrics` block in your release’s `config.default.ts` for the exact list and enable the providers you intend to use.
+
+Apple Music is an audio source, not a built-in lyrics module in the versions
+covered here. The previously listed `lyrics.applemusic.enabled` and
+`lyrics.applemusic.advanceSearch` settings do not configure a built-in lyrics
+provider in those versions.
+
+### LRCLIB Word Sync
+
+On development builds with this option, keep `lyrics.lrclib.enabled` enabled
+and set `lyrics.lrclib.enableWordSync: true`. If a selected LRCLIB match
+contains a Lyricsfile, `GET /v4/loadlyrics` can return it as
+`data.lyricsfile` (a YAML string). An automatic lookup may choose a different
+provider; use `source=lrclib` when you need to query LRCLIB alone. Neither
+the flag nor the explicit source guarantees a match has word timing.
+
+Check `data.lyricsfile` before parsing it. NodeLink does not convert that
+YAML into `data.lines[].words`. When the result only contains a Lyricsfile,
+the ordinary line array can be empty. The player’s WebSocket lyric events use
+a separate payload and do not carry the REST `lyricsfile` field.
 
 ---
 

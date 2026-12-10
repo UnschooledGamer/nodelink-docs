@@ -678,12 +678,17 @@ NodeLink sends various events to keep clients informed about playback status, pl
 
 ### Lyrics Events
 
+Subscribe to a player using the [lyrics subscription endpoint](/docs/api/rest#subscribe-lyrics).
+The player’s event payload differs from the [LoadLyrics REST response](/docs/api/rest#loadlyrics):
+event lines have `line` and `timestamp` rather than REST’s `text` and `time`.
+The raw LRCLIB `lyricsfile` is only available through REST.
+
 <ApiCard name="LyricsFoundEvent" method="EVENT" description="Emitted when lyrics are found for the currently playing track.">
   <ApiSection title="Payload Structure">
     <ApiSchema name="op" type="string" description='Always "event"' />
     <ApiSchema name="type" type="string" description='Always "LyricsFoundEvent"' />
     <ApiSchema name="guildId" type="string" description="Discord guild ID." />
-    <ApiSchema name="lyrics" type="object" description="Full lyrics object including all lines." />
+    <ApiSchema name="lyrics" type="object" description="Player lyrics object with lines, sourceName, and the selected provider when available." />
   </ApiSection>
 </ApiCard>
 
@@ -693,7 +698,9 @@ NodeLink sends various events to keep clients informed about playback status, pl
     <ApiSchema name="type" type="string" description='Always "LyricsLineEvent"' />
     <ApiSchema name="guildId" type="string" description="Discord guild ID." />
     <ApiSchema name="lineIndex" type="number" description="Index of the current line." />
-    <ApiSchema name="line" type="object" description="The current line data (text, timestamp, duration)." />
+    <ApiSchema name="line" type="object" description="Current line object with line (text), timestamp and duration in milliseconds, and words (which can be empty)." />
+    <ApiSchema name="skipped" type="boolean" description="Whether this event reports a skipped line transition." />
+    <ApiSchema name="activeLineIndices" type="number[]" description="Development builds may include this list of currently active lines, for overlapping lyrics." />
   </ApiSection>
 </ApiCard>
 

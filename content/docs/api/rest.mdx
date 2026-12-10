@@ -907,7 +907,7 @@ curl -X DELETE "http://your-server.com/v4/sessions/yourSessionId/players/yourGui
 <ApiCard name="Subscribe Lyrics" isNew method="POST / DELETE" url="/v4/sessions/{sessionId}/players/{guildId}/lyrics/subscribe" description="Subscribes or unsubscribes from real-time lyrics updates for a specific player.">
   <ApiSection title="POST - Subscribe">
     Enables sending lyrics events via the session WebSocket when the current track has available lyrics.
-    <ApiSchema name="skipTrackSource" type="boolean" description="If true, ignores the track source and tries all available lyrics providers (default: false)." />
+    <ApiSchema name="skipTrackSource" type="boolean" description="Optional query parameter on the POST request. If true, skips the track’s own lyrics provider and uses the fallback search (default: false)." />
   </ApiSection>
 
   <ApiSection title="DELETE - Unsubscribe">
@@ -1346,16 +1346,46 @@ curl -X POST "http://127.0.0.1:3000/v4/youtube/oauth" \
 
 <ApiCard name="LoadLyrics" method="GET" url="/v4/loadlyrics" description="Loads synchronized or plain text lyrics for a track from various sources.">
   <ApiSection title="Example Request">
+    Set `NODELINK_URL` to the server’s base URL, `NODELINK_PASSWORD` to its
+    password, and `ENCODED_TRACK` to an encoded track from LoadTracks.
 ```bash
-curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQXN0bGV5..." \
-     -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/loadlyrics" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "lang=en"
 ```
   </ApiSection>
   <ApiSection title="Query Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="Base64 encoded track string" />
-    <ApiSchema name="lang" type="string" description="Language code for lyrics (e.g., 'en', 'es', 'pt')" />
+    <ApiSchema name="lang" type="string" description="Requested language, if supported by the selected provider. For example: en, es, or pt." />
+  </ApiSection>
+  <ApiSection title="Development Builds">
+    <ApiSchema name="source" type="string" description="Request a loaded lyrics provider by name, for example lrclib. There is no fallback when a provider is requested explicitly." />
+    <ApiSchema name="type" type="string" description="Use lyrics for normal lookup, or captions (alias: onlyCaptions) to try only the track’s source. An explicit source takes precedence over type." />
+
+    For example, add `--data-urlencode "source=lrclib"` to the request
+    above to select LRCLIB, or `--data-urlencode "type=captions"` to request
+    only the track source for YouTube subtitles. These query options are not
+    implemented in the stable build covered by this reference.
   </ApiSection>
   <ApiSection title="Response">
+    Read `loadType` even on HTTP `200`. `lyrics` contains the result;
+    `empty` means nothing matched; `error` includes `data.message` and
+    `data.severity`. For example, development builds return the `error`
+    envelope if the explicitly requested provider is not loaded. A missing
+    `encodedTrack` returns HTTP `400` instead.
+
+    Line times and durations are in milliseconds; `duration: 0` can mean
+    no duration was supplied. `data.provider` describes the selected lyrics
+    provider when present; it need not match the track’s audio source.
+    Development builds can also include `data.kind` and `data.timing`.
+    Treat `timing.granularity` as a coverage hint; check the actual timings
+    before highlighting words.
+
+    On builds with [LRCLIB Word Sync](/docs/config#lrclib-word-sync), a result
+    can additionally carry `data.lyricsfile` as optional raw YAML. That field
+    is separate from `lines[].words` and does not make `synced` true if the
+    provider supplied no timed lines.
     <Accordions>
       <Accordion title="Synced Lyrics">
 ```json
@@ -1363,15 +1393,14 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": true,
-    "lang": "en",
     "lines": [
       {
-        "text": "♪ We're no strangers to love ♪",
+        "text": "One sample line",
         "time": 18640,
         "duration": 3240
       },
       {
-        "text": "♪ You know the rules and so do I ♪",
+        "text": "A second sample line",
         "time": 22640,
         "duration": 4320
       }
@@ -1390,17 +1419,17 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
     "provider": "genius",
     "lines": [
       {
-        "text": "We're no strangers to love",
+        "text": "One sample line",
         "time": 0,
         "duration": 0
       },
       {
-        "text": "You know the rules and so do I",
+        "text": "A second sample line",
         "time": 0,
         "duration": 0
       },
       {
-        "text": "A full commitment's what I'm thinking of",
+        "text": "A final sample line",
         "time": 0,
         "duration": 0
       }
