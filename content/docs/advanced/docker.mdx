@@ -177,6 +177,58 @@ docker compose up -d --build
 
 Docker builds from the Dockerfile in your checkout and starts the service in the background. The first build downloads dependencies and can take a few minutes. For a published image, follow [Using Pre-built Images](#using-pre-built-images) instead of passing `--build`.
 
+#### Include build metadata (optional)
+
+For a source checkout whose [Dockerfile](https://github.com/PerformanC/NodeLink/blob/dev/Dockerfile) declares `GIT_COMMIT`, `GIT_BRANCH`, and `BUILD_TIME`, use the matching shell commands below **instead of** `docker compose up -d --build`. Run them from the checkout root. Published images already have whatever metadata was supplied by their build; these flags do not change a pulled image.
+
+<Tabs items={['PowerShell', 'Bash / Dash', 'Fish']}>
+<Tab value="PowerShell">
+
+```powershell
+$commit = git rev-parse HEAD
+$branch = git rev-parse --abbrev-ref HEAD
+$buildTime = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+$buildArgs = @(
+  "--build-arg", "GIT_COMMIT=$commit",
+  "--build-arg", "GIT_BRANCH=$branch",
+  "--build-arg", "BUILD_TIME=$buildTime"
+)
+docker compose build @buildArgs
+if ($LASTEXITCODE -eq 0) { docker compose up -d }
+```
+
+</Tab>
+<Tab value="Bash / Dash">
+
+```sh
+docker compose build \
+  --build-arg "GIT_COMMIT=$(git rev-parse HEAD)" \
+  --build-arg "GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD)" \
+  --build-arg "BUILD_TIME=$(date +%s)000" &&
+  docker compose up -d
+```
+
+</Tab>
+<Tab value="Fish">
+
+```fish
+set -l commit (git rev-parse HEAD)
+set -l branch (git rev-parse --abbrev-ref HEAD)
+set -l build_seconds (date +%s)
+docker compose build \
+  --build-arg "GIT_COMMIT=$commit" \
+  --build-arg "GIT_BRANCH=$branch" \
+  --build-arg "BUILD_TIME=$build_seconds"000
+and docker compose up -d
+```
+
+</Tab>
+</Tabs>
+
+`BUILD_TIME` is a Unix timestamp in milliseconds. A detached checkout reports `HEAD` as the branch unless you supply a name explicitly.
+
+To verify the result, request the [authenticated `/v4/info` endpoint](/docs/api/rest#getinfo) after startup. Compare `git.commit` with the checkout SHA (the API may abbreviate it) and check `git.branch`. When the supplied values are used, both `buildTime` and `git.commitTime` reflect `BUILD_TIME`.
+
 </Step>
 
 <Step>
