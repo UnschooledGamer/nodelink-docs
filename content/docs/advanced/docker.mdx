@@ -733,6 +733,17 @@ docker compose logs nodelink
 
 Common problems and fixes:
 
+**Startup pauses before the server listens**: If the logs show a core package
+update followed by `npm error syscall spawn git` or `spawn git ENOENT`, check
+[NodeLink issue #277](https://github.com/PerformanC/NodeLink/issues/277). On
+affected images, the startup dependency updater can try to install packages
+that need Git, even though Git is not installed in the runtime image. This
+check is separate from server auto-updates, so disabling those does not prevent
+it on the affected builds. The log does not by itself point to a port or
+password problem. Check whether a later line confirms that NodeLink is
+listening. To upgrade, pull the intended image and recreate the container
+rather than installing Git inside the running container.
+
 **Port already in use**: Something else is listening on 3000. Choose a different host port in `docker-compose.yml` without changing the container port:
 
 ```yaml
