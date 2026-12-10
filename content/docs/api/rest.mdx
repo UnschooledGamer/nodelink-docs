@@ -1093,10 +1093,6 @@ curl -X GET "http://your-server.com/v4/stats" \
     "nodelinkLoad": 0
   },
   "frameStats": null,
-  "eventLoopLagP50": 0.12,
-  "eventLoopLagP95": 0.48,
-  "eventLoopLagP99": 1.02,
-  "stuckRecoveries": 0,
   "detailedStats": {
     "api": {
       "requests": {
@@ -1107,8 +1103,8 @@ curl -X GET "http://your-server.com/v4/stats" \
       "errors": {}
     },
     "sources": {
-      "youtube": 15,
-      "spotify": 8
+      "youtube": { "success": 15, "failure": 2 },
+      "spotify": { "success": 8, "failure": 0 }
     },
     "playback": {
       "events": {
@@ -1122,11 +1118,26 @@ curl -X GET "http://your-server.com/v4/stats" \
       </Accordion>
     </Accordions>
   </ApiSection>
-  <ApiSection title="New Fields">
-    <ApiSchema name="eventLoopLagP50" type="number?" description="Event loop lag p50 percentile in milliseconds (optional, per-worker)." />
-    <ApiSchema name="eventLoopLagP95" type="number?" description="Event loop lag p95 percentile in milliseconds (optional, per-worker)." />
-    <ApiSchema name="eventLoopLagP99" type="number?" description="Event loop lag p99 percentile in milliseconds (optional, per-worker)." />
-    <ApiSchema name="stuckRecoveries" type="number?" description="Number of stuck-track recovery attempts during the last stats interval (optional)." />
+  <ApiSection title="Reading the Snapshot">
+
+- `memory.used` is V8 heap in use, and `memory.allocated` is total V8 heap,
+  both in bytes. In cluster mode these include the primary process and
+  playback-worker reports. Neither measures process RSS or total container memory.
+- `cpu.systemLoad` is the OS one-minute load average, not CPU utilization.
+  It can exceed 1 and is reported as 0 on Windows.
+  `cpu.nodelinkLoad` normalizes the reported NodeLink CPU load by the number
+  of logical cores. The stable implementation that sums only playback-worker
+  CPU reports returns 0 in standalone mode even when NodeLink is busy.
+  Development builds with primary-process sampling also include that sample.
+- `frameStats` is `null` when there are no registered players. Its `deficit`
+  is `max(0, expected - sent)` in this snapshot, not a separate send-error
+  counter. `nulled` is populated from the reported voice packet-loss count.
+- `detailedStats` is the REST-only detail in this snapshot. Per-source
+  counters are objects with `success` and `failure`.
+
+For event-loop p50/p95/p99 and stuck-track recovery counts, use
+[GetWorkers](#getworkers), not top-level fields on this endpoint.
+
   </ApiSection>
 </ApiCard>
 
@@ -1161,7 +1172,7 @@ The response body is the running NodeLink version, with no JSON wrapper. Read it
 
 ## Cluster & Management
 
-<ApiCard name="GetWorkers" method="GET" url="/v4/workers" description="Returns worker metrics, or an empty array when cluster mode is disabled.">
+<ApiCard name="GetWorkers" method="GET" url="/v4/workers" description="Returns connected playback workers and their latest reported stats, or an empty array without cluster management.">
   <ApiSection title="Example Request">
 ```bash
 curl -X GET "http://your-server.com/v4/workers" \
@@ -1178,8 +1189,12 @@ curl -X GET "http://your-server.com/v4/workers" \
     "clusterId": 1,
     "pid": 24560,
     "stats": {
-      "players": 0,
-      "playingPlayers": 0
+      "players": 2,
+      "playingPlayers": 1,
+      "eventLoopLag": 12,
+      "eventLoopLagP95": 35,
+      "eventLoopLagP99": 75,
+      "stuckRecoveries": 4
     },
     "health": true,
     "uptime": 120
@@ -1188,6 +1203,19 @@ curl -X GET "http://your-server.com/v4/workers" \
 ```
       </Accordion>
     </Accordions>
+  </ApiSection>
+  <ApiSection title="Worker Diagnostics">
+    <ApiSchema name="stats.eventLoopLag" type="number?" description="Per-worker p50 event-loop lag, in milliseconds." />
+    <ApiSchema name="stats.eventLoopLagP95" type="number?" description="Per-worker p95 event-loop lag, in milliseconds." />
+    <ApiSchema name="stats.eventLoopLagP99" type="number?" description="Per-worker p99 event-loop lag, in milliseconds." />
+    <ApiSchema name="stats.stuckRecoveries" type="number?" description="Stuck-track recovery counts collected from this worker's players since the previous sample." />
+
+The diagnostics can be absent before the worker has reported a sample. Track
+the PID when comparing runs. The lag histogram accumulates samples within the
+worker process and is not reset at each report. Averaging worker p99s does not
+produce a global p99. For the Prometheus median gauge and the heap/RSS
+distinction, see the [Prometheus guide](/docs/advanced/prometheus).
+
   </ApiSection>
 </ApiCard>
 
