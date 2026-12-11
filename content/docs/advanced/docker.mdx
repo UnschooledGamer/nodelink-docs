@@ -185,15 +185,10 @@ For a source checkout whose [Dockerfile](https://github.com/PerformanC/NodeLink/
 <Tab value="PowerShell">
 
 ```powershell
-$commit = git rev-parse HEAD
-$branch = git rev-parse --abbrev-ref HEAD
-$buildTime = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-$buildArgs = @(
-  "--build-arg", "GIT_COMMIT=$commit",
-  "--build-arg", "GIT_BRANCH=$branch",
-  "--build-arg", "BUILD_TIME=$buildTime"
-)
-docker compose build @buildArgs
+docker compose build `
+  --build-arg "GIT_COMMIT=$(git rev-parse HEAD)" `
+  --build-arg "GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD)" `
+  --build-arg "BUILD_TIME=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"
 if ($LASTEXITCODE -eq 0) { docker compose up -d }
 ```
 
@@ -218,8 +213,7 @@ set -l build_seconds (date +%s)
 docker compose build \
   --build-arg "GIT_COMMIT=$commit" \
   --build-arg "GIT_BRANCH=$branch" \
-  --build-arg "BUILD_TIME=$build_seconds"000
-and docker compose up -d
+  --build-arg "BUILD_TIME=$build_seconds"000; and docker compose up -d
 ```
 
 </Tab>
