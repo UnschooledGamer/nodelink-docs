@@ -214,33 +214,33 @@ bun start`}
         <div>
           <h2 className="text-2xl font-bold mb-4 text-fd-foreground">Architectural Efficiency</h2>
           <p className="text-fd-muted-foreground mb-4 leading-relaxed">
-            NodeLink v3.5+ is engineered for high-density scalability. Whether running on a single core or a massive cluster, the engine adapts its footprint to ensure deterministic audio delivery.
+            NodeLink can run in a single process or distribute playback across workers. Memory use depends on the deployment, including worker count, enabled sources and plugins, and active players.
           </p>
           <ul className="space-y-3">
             <li className="flex items-center gap-3">
               <span className="flex items-center justify-center min-w-8 h-8 px-2 w-fit shrink-0 rounded-full bg-fd-primary/10 text-fd-primary font-bold text-xs border border-fd-primary/20">
-                24
+                Local
               </span>
-              <span className="text-sm font-medium text-fd-foreground">MB Idle (Single-Process)</span>
+              <span className="text-sm font-medium text-fd-foreground">Single-Process Operation</span>
             </li>
             <li className="flex items-center gap-3">
               <span className="flex items-center justify-center min-w-8 h-8 px-2 w-fit shrink-0 rounded-full bg-green-500/10 text-green-600 dark:text-green-400 font-bold text-xs border border-fd-border">
                 Scalable
               </span>
-              <span className="text-sm font-medium text-fd-foreground">Optimized Multi-Worker Footprint</span>
+              <span className="text-sm font-medium text-fd-foreground">Configurable Playback Workers</span>
             </li>
             <li className="flex items-center gap-3">
               <span className="flex items-center justify-center min-w-8 h-8 px-2 w-fit shrink-0 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold text-xs border border-fd-border">
                 Real-time
               </span>
-              <span className="text-sm font-medium text-fd-foreground">Deterministic DSP Pipeline</span>
+              <span className="text-sm font-medium text-fd-foreground">Real-Time Audio Processing</span>
             </li>
           </ul>
         </div>
         <div className="bg-fd-card text-fd-card-foreground p-6 rounded-xl border border-fd-border shadow-sm">
           <h3 className="font-semibold mb-2">The Scaling Advantage</h3>
           <p className="text-sm text-fd-muted-foreground">
-            Our tiered cluster architecture separates non-deterministic I/O from time-critical audio processing. This results in a highly optimized memory footprint with significantly higher throughput and stability than monolithic designs.
+            Worker mode separates playback processing from the main server. Measure memory and playback performance with your own worker settings and a representative workload before sizing a deployment.
           </p>
         </div>
       </section>
