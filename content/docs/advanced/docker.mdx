@@ -27,9 +27,9 @@ Then you deploy to production and... it doesn't work. Wrong Node version. Missin
 
 Because you have better things to do than fight with package managers at 3 AM trying to get `sodium-native` to compile.
 
-Docker gives you instant setup where you don't need to manually install Node.js v22+. No hunting down build tools for native modules. No dependency resolution nightmares. Just pull the image and run. Your NodeLink instance lives in perfect isolation, in its own world where it can't interfere with your system and nothing can interfere with it. Clean slate every time you start it.
+You do not need Node.js or native build tools installed on the host. A pre-built image includes its own runtime; a source build uses the base image selected by that release’s Dockerfile. The Node.js version inside a container can differ from the LTS version on your host. If your deployment requires an LTS runtime, verify the image you plan to use against the [Node.js release schedule](https://nodejs.org/en/about/previous-releases). For a manual installation, follow the [Node.js LTS setup guide](/docs#prerequisites).
 
-Updates become trivial. New version? Just `docker compose pull && docker compose up -d` and you're done. Need to rollback? Same commands, different tag. The portability is real too—it runs on Linux, Windows, macOS, ARM, x86, cloud, bare metal. If Docker exists there, NodeLink runs there.
+Updates depend on how you installed NodeLink: rebuild a source checkout, or pull a new tag if your service uses a published image. See [Common Operations](#common-operations) for both methods.
 
 <Cards>
   <Card title="Zero Native Build Issues">
@@ -39,7 +39,7 @@ Updates become trivial. New version? Just `docker compose pull && docker compose
     The image is optimized for NodeLink's worker-based architecture. Cluster mode works out of the box without manual configuration.
   </Card>
   <Card title="Production Hardened">
-    Health checks, restart policies, and security best practices are configured. Not something you cobbled together from a tutorial.
+    The supplied Compose file includes a restart policy. Configure network access and add a health check for your deployment.
   </Card>
   <Card title="True Portability">
     The same image that runs on your laptop runs in production. No environment-specific bugs. No surprise differences.
@@ -52,7 +52,9 @@ Updates become trivial. New version? Just `docker compose pull && docker compose
 
 The NodeLink repository includes a production-ready Docker setup. No assembly required.
 
-We already built a multi-stage `Dockerfile` that compiles native modules in a build stage and copies only what's needed to the runtime stage. The result is a lean image optimized for size and security. The `docker-compose.yml` includes every single configuration option NodeLink supports, all documented inline with examples. Health checks verify NodeLink is actually responding, not just that the container is running. Restart policies ensure it comes back up automatically if it crashes. Volume mounts are configured for local music files and log persistence.
+The multi-stage Dockerfile builds the image and copies the files needed at runtime. Use the `Dockerfile` and `docker-compose.yml` from the same Git tag or commit. The Compose file lists optional environment variables, the restart policy, and example music and log mounts. If your copy does not define a health check, see the [health check example](#health-checks).
+
+The [development Dockerfile](https://github.com/PerformanC/NodeLink/blob/dev/Dockerfile) builds TypeScript into `dist/`, removes development dependencies, and starts the compiled application with `npm run start:dist`. It uses a Node.js LTS base at the time of writing. Stable images built before that change use the runtime and startup command from their own release. Check the selected release’s Dockerfile and verify the image’s actual Node.js version with `docker compose exec nodelink node --version`.
 
 You don't need to piece this together yourself. You don't need to understand Docker internals. Just clone the repo, adjust the handful of settings that matter to you, and launch.
 
@@ -70,21 +72,13 @@ You need Docker and Docker Compose. If you don't have them yet, get them from th
 
 <Tabs items={['Linux', 'Windows', 'macOS']}>
   <Tab value="Linux">
-    For Ubuntu/Debian, use the official Docker repository for the latest version:
-    
-    ```bash
-    # Add Docker's official GPG key
-    curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
-    
-    # Add Docker repository
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-    
-    # Install Docker Engine
-    sudo apt update
-    sudo apt install docker-ce docker-ce-cli containerd.io docker-compose-plugin
-    ```
-    
-    For other distributions, check the [official installation guide](https://docs.docker.com/engine/install/).
+    Install Docker Engine and the Compose plugin using Docker’s instructions for your distribution:
+
+    - [Ubuntu: install from the apt repository](https://docs.docker.com/engine/install/ubuntu/#install-using-the-apt-repository)
+    - [Debian: install from the apt repository](https://docs.docker.com/engine/install/debian/#install-using-the-apt-repository)
+    - [Other distributions](https://docs.docker.com/engine/install/)
+
+    Use the repository for your own distribution. Docker’s Ubuntu and Debian repositories are separate, even though both use apt. The installation includes the `docker-compose-plugin` package, which provides the `docker compose` command.
   </Tab>
   <Tab value="Windows">
     Download and install **Docker Desktop for Windows** from [docker.com](https://www.docker.com/products/docker-desktop/).
@@ -115,10 +109,10 @@ If both commands output version numbers, you're ready.
 
 ### Clone NodeLink
 
-Get the repository to your machine:
+Pick a stable release from [NodeLink releases](https://github.com/PerformanC/NodeLink/releases/latest). Replace `RELEASE_TAG` with the exact Git tag, including any leading `v`:
 
 ```bash
-git clone https://github.com/PerformanC/NodeLink.git
+git clone --branch RELEASE_TAG https://github.com/PerformanC/NodeLink.git
 cd NodeLink
 ```
 
@@ -157,12 +151,15 @@ If you want better **YouTube support** (help with age-restricted content and som
 NODELINK_SOURCES_YOUTUBE_CIPHER_TOKEN: "your_cipher_token" #If you are using an internal or different server, you must provide the corresponding authorization for it.
 ```
 
-If you want to **use all your CPU cores** for better performance under load, enable cluster mode:
+If you want to configure the **playback worker pool**, set its ceiling and startup floor. For example, this starts one playback worker and lets the pool grow to four under load:
 
 ```yaml
 NODELINK_CLUSTER_ENABLED: "true"
-NODELINK_CLUSTER_WORKERS: "0" # 0 means use all available CPU cores
+NODELINK_CLUSTER_WORKERS: "4"
+NODELINK_CLUSTER_MINWORKERS: "1"
 ```
+
+Choose a ceiling based on your workload and CPU budget. Open the **Cluster Mode for Performance** section under [Understanding the Configuration](#understanding-the-configuration) for a fixed-size benchmark example.
 
 Everything else has sensible defaults. You can explore the 200+ other options in the file when you need them.
 
@@ -172,15 +169,59 @@ Everything else has sensible defaults. You can explore the 200+ other options in
 
 ### Launch It
 
-One command:
+Build the image from source and start the service:
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-Docker will build the NodeLink image from the Dockerfile, compile native modules, install dependencies, and start the server. The `-d` flag runs it in detached mode (background).
+Docker builds from the Dockerfile in your checkout and starts the service in the background. The first build downloads dependencies and can take a few minutes. For a published image, follow [Using Pre-built Images](#using-pre-built-images) instead of passing `--build`.
 
-This takes a few minutes the first time while it builds the image. Subsequent starts are instant.
+#### Include build metadata (optional)
+
+For a source checkout whose [Dockerfile](https://github.com/PerformanC/NodeLink/blob/dev/Dockerfile) declares `GIT_COMMIT`, `GIT_BRANCH`, and `BUILD_TIME`, use the matching shell commands below **instead of** `docker compose up -d --build`. Run them from the checkout root. Published images already have whatever metadata was supplied by their build; these flags do not change a pulled image.
+
+<Tabs items={['PowerShell', 'Bash / Dash', 'Fish']}>
+<Tab value="PowerShell">
+
+```powershell
+docker compose build `
+  --build-arg "GIT_COMMIT=$(git rev-parse HEAD)" `
+  --build-arg "GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD)" `
+  --build-arg "BUILD_TIME=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"
+if ($LASTEXITCODE -eq 0) { docker compose up -d }
+```
+
+</Tab>
+<Tab value="Bash / Dash">
+
+```sh
+docker compose build \
+  --build-arg "GIT_COMMIT=$(git rev-parse HEAD)" \
+  --build-arg "GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD)" \
+  --build-arg "BUILD_TIME=$(date +%s)000" &&
+  docker compose up -d
+```
+
+</Tab>
+<Tab value="Fish">
+
+```fish
+set -l commit (git rev-parse HEAD)
+set -l branch (git rev-parse --abbrev-ref HEAD)
+set -l build_seconds (date +%s)
+docker compose build \
+  --build-arg "GIT_COMMIT=$commit" \
+  --build-arg "GIT_BRANCH=$branch" \
+  --build-arg "BUILD_TIME=$build_seconds"000; and docker compose up -d
+```
+
+</Tab>
+</Tabs>
+
+`BUILD_TIME` is a Unix timestamp in milliseconds. A detached checkout reports `HEAD` as the branch unless you supply a name explicitly.
+
+To verify the result, request the [authenticated `/v4/info` endpoint](/docs/api/rest#getinfo) after startup. Compare `git.commit` with the checkout SHA (the API may abbreviate it) and check `git.branch`. When the supplied values are used, both `buildTime` and `git.commitTime` reflect `BUILD_TIME`.
 
 </Step>
 
@@ -191,10 +232,10 @@ This takes a few minutes the first time while it builds the image. Subsequent st
 Check if NodeLink is responding:
 
 ```bash
-curl http://localhost:2333/version
+curl --fail -H "Authorization: YOUR_NODELINK_PASSWORD" http://127.0.0.1:3000/version
 ```
 
-You should see version information. If you do, NodeLink is running and ready to connect to your Discord bot.
+Replace `YOUR_NODELINK_PASSWORD` with your configured password. On Windows PowerShell, use `curl.exe`. A successful response confirms the running NodeLink version as plain text. For the build’s runtime and Git information, query the [authenticated `/v4/info` endpoint](/docs/api/rest#getinfo) with the same header. Older images and local builds may not include Git metadata.
 
 If something went wrong, check the logs:
 
@@ -212,7 +253,7 @@ The `-f` flag follows the logs in real-time. Press Ctrl+C to exit.
 
 ## Understanding the Configuration
 
-The `docker-compose.yml` file is massive because it exposes every single configuration option NodeLink supports as environment variables. Most of them you'll never touch. Here's what's actually in there:
+Add these variables to the service’s existing `environment` mapping. The Compose file includes more examples, and the [configuration reference](/docs/config) covers other settings.
 
 <Accordions>
 
@@ -222,29 +263,40 @@ These control where NodeLink listens and how clients authenticate:
 
 ```yaml
 NODELINK_SERVER_HOST: "0.0.0.0"  # Listen on all interfaces
-NODELINK_SERVER_PORT: "2333"      # Default Lavalink port
+NODELINK_SERVER_PORT: "3000"      # Default NodeLink container port
 NODELINK_SERVER_PASSWORD: "youshallnotpass"  # Change this
 ```
 
-The host `0.0.0.0` means NodeLink accepts connections from anywhere. If you only want localhost access, use `127.0.0.1`. The port `2333` is the standard Lavalink port. Most clients expect this, but you can change it if needed.
+Keep `NODELINK_SERVER_HOST` set to `0.0.0.0` inside the container. Compose publishes `3000:3000` by default. For access only from the Docker host, replace the existing `ports` entry with `"127.0.0.1:3000:3000"`. See [Firewall Configuration](#firewall-configuration) for other network layouts.
 
 </Accordion>
 
 <Accordion title="Cluster Mode for Performance">
 
-NodeLink uses a worker-based architecture where heavy tasks like playlist parsing happen in separate processes. This keeps your main audio loop smooth. Cluster mode takes this further by running multiple worker processes:
+Cluster mode runs playback in a pool of worker processes. The primary process and any dedicated workers for source loading are separate from this pool.
 
 ```yaml
 NODELINK_CLUSTER_ENABLED: "true"
-NODELINK_CLUSTER_WORKERS: "0"           # 0 = use all CPU cores
+NODELINK_CLUSTER_WORKERS: "0"           # Automatic playback-worker ceiling
 NODELINK_CLUSTER_MINWORKERS: "1"
-NODELINK_CLUSTER_MAXPLAYERSPERWORKER: "20"
+NODELINK_CLUSTER_SCALING_MAXPLAYERSPERWORKER: "20"
 NODELINK_CLUSTER_SCALING_TARGETUTILIZATION: "0.7"
 NODELINK_CLUSTER_SCALING_SCALEUPTHRESHOLD: "0.75"
 NODELINK_CLUSTER_SCALING_SCALEDOWNTHRESHOLD: "0.3"
 ```
 
-Why cluster mode? Better CPU utilization across cores. Auto-scaling where workers spawn and die based on player load. Reliability where one worker crashing doesn't take down the whole server. Set `WORKERS` to `0` and NodeLink automatically uses all your cores. Or specify a number like `4` for exactly 4 workers.
+`NODELINK_CLUSTER_WORKERS` is the playback-worker **ceiling**. At `0`, NodeLink counts the logical CPUs returned by [`os.cpus()`](https://nodejs.org/api/os.html#oscpus); that count may not reflect a [Docker CPU quota](https://docs.docker.com/engine/containers/resource_constraints/#cpu). `NODELINK_CLUSTER_MINWORKERS` sets the startup target up to that ceiling and the scale-down floor. For example, a ceiling of 4 and a minimum of 1 starts one playback worker, not four.
+
+The playback autoscaler adds workers based on average worker cost, up to the ceiling. It removes idle workers under low load, down to the floor. `NODELINK_CLUSTER_SCALING_TARGETUTILIZATION` and `NODELINK_CLUSTER_SCALING_SCALEDOWNTHRESHOLD` are accepted settings but are not used by the current playback autoscaler.
+
+For a benchmark with a fixed target of **four playback workers**, set both bounds in the existing Compose service environment:
+
+```yaml
+NODELINK_CLUSTER_WORKERS: "4"
+NODELINK_CLUSTER_MINWORKERS: "4"
+```
+
+Before measuring, check that all four playback workers are healthy with the authenticated `GET /v4/workers` endpoint. Recheck during or after the run so worker failures or restarts do not skew the comparison.
 
 </Accordion>
 
@@ -286,7 +338,7 @@ NODELINK_SOURCES_SPOTIFY_CLIENTSECRET: "your_secret"
 
 ```yaml
 NODELINK_SOURCES_LOCAL_ENABLED: "true"
-NODELINK_SOURCES_LOCAL_BASEPATH: "/app/music/"
+NODELINK_SOURCES_LOCAL_BASEPATH: "/app/local-music/"
 ```
 
 **Others**: SoundCloud, Deezer, Apple Music, Tidal, Bandcamp, Twitch, Nico Nico, and more. All in the config file. All documented inline. Most work without additional setup.
@@ -300,7 +352,7 @@ NodeLink includes audio filters for real-time audio modification. Standard filte
 All filters are processed natively without external tools. Want to disable a specific filter? Just set it to false:
 
 ```yaml
-NODELINK_FILTERS_ENABLED_ECHO: "false"
+NODELINK_PLAYBACK_FILTERS_ENABLED_ECHO: "false"
 ```
 
 You can combine multiple filters simultaneously. NodeLink processes them efficiently in the audio pipeline without significant overhead.
@@ -309,7 +361,7 @@ You can combine multiple filters simultaneously. NodeLink processes them efficie
 
 <Accordion title="Lyrics Integration">
 
-NodeLink tries multiple lyric sources automatically in order until one succeeds:
+Enable the lyrics sources you want NodeLink to use:
 
 ```yaml
 NODELINK_LYRICS_YOUTUBE_ENABLED: "true"      # Synced captions when available
@@ -318,7 +370,7 @@ NODELINK_LYRICS_MUSIXMATCH_ENABLED: "true"    # Synced lyrics (auto-obtains sign
 NODELINK_LYRICS_LRCLIB_ENABLED: "true"        # Open-source synced lyrics
 ```
 
-NodeLink tries YouTube first for synced captions. If that fails, it tries Musixmatch. Then LRCLib. Finally Genius. First source that returns lyrics wins. This happens automatically when you request lyrics via the API.
+When you request lyrics through the API, NodeLink checks the track’s own provider where applicable. It then tries providers listed in `lyrics.preferredSources` before other enabled providers that loaded successfully. Check your release’s `config.default.ts` for the default preferred list. For YouTube tracks, captions can help align synced lyrics from another provider or be returned as a fallback.
 
 </Accordion>
 
@@ -332,17 +384,9 @@ NODELINK_METRICS_AUTHORIZATION_TYPE: "Bearer"
 NODELINK_METRICS_AUTHORIZATION_PASSWORD: ""  # Empty = use server password
 ```
 
-<Callout type="warn" title="Optional Dependency Required">
-Prometheus metrics require the `prom-client` package to be installed:
+If `prom-client` is listed in your release’s `package.json`, it is already installed by the supplied Dockerfile.
 
-```bash
-npm install prom-client
-```
-
-Without this package, NodeLink will throw an error if metrics are enabled in your configuration. You can disable metrics by setting `metrics.enabled: false` in your config file.
-</Callout>
-
-The metrics endpoint becomes available at `/v4/metrics`. Point your Prometheus scraper at it. Get insights into audio frame delivery, memory usage, event loop lag, player counts, and more. See the [Prometheus documentation](/docs/advenced/prometheus) for dashboard examples.
+The metrics endpoint becomes available at `/v4/metrics`. Point your Prometheus scraper at it. Get insights into audio frame delivery, memory usage, event loop lag, player counts, and more. See the [Prometheus documentation](/docs/advanced/prometheus) for dashboard examples.
 
 </Accordion>
 
@@ -373,7 +417,7 @@ NODELINK_LOGGING_FILE_ENABLED: "false"
 NODELINK_LOGGING_FILE_PATH: "logs"
 ```
 
-The default `info` level shows important events without noise. Use `debug` when troubleshooting issues. If you enable file logging, mount a volume to persist logs:
+This example sets `info` for quieter logs regardless of the release default; use `debug` when troubleshooting. If you enable file logging, mount a volume to persist logs:
 
 ```yaml
 volumes:
@@ -386,20 +430,26 @@ Logs will appear in the `logs` directory on your host machine.
 
 <Accordion title="Plugins Configuration">
 
-You can configure plugins via environment variables, though complex setups are easier with a mounted `config.ts`.
+Use `NODELINK_PLUGINS` for the plugin list. Put plugin-specific options in `pluginConfig` in your `config.ts`. Do not put the `pluginConfig` object in an environment variable; mount the config file.
 
 ```yaml
 # Load plugins (JSON array string)
 NODELINK_PLUGINS: '[{"name": "my-plugin", "source": "npm"}]'
-
-# Configure specific plugins (JSON object string)
-NODELINK_PLUGINCONFIG: '{"my-plugin": {"token": "123"}}'
 ```
 
-For local development or custom plugins, it's recommended to mount the `plugins/` directory:
+For example, add this entry to the `pluginConfig` object in your `config.ts` (use the options required by your plugin):
+
+```ts
+pluginConfig: {
+  'my-plugin': { token: 'YOUR_PLUGIN_TOKEN' }
+}
+```
+
+Mount that file at `/app/config.ts`. If you use local plugins, mount their directory too:
 
 ```yaml
 volumes:
+  - ./config.ts:/app/config.ts
   - ./plugins:/app/plugins
 ```
 
@@ -413,6 +463,14 @@ volumes:
 
 Commands you'll use regularly:
 
+### Cache During Updates
+
+[Compose recreates the container](https://docs.docker.com/reference/cli/docker/compose/up/) when the image or service configuration changes. It keeps data on persistent mounts, not files written only inside the old container. The supplied Compose file leaves the optional `./.cache:/app/.cache` bind mount commented out.
+
+- **Start with an empty cache:** Leave the mount disabled if rebuilding the cache after recreation is fine.
+- **Keep the cache across updates:** Enable the optional mount for this instance. Mounting an empty directory does not copy the old container's cache into it. Keep the directory and any backups private: cache files can contain credentials. Don't share it between instances or commit it to Git.
+- **Keep a warm cache for rollback:** If the new build changes the cache format, stop NodeLink and take a protected copy of the entire cache directory before starting the new build. Switching back to the earlier image does not undo the cache migration. Use the pre-upgrade copy with the earlier build, or let it rebuild an empty cache.
+
 <Tabs items={['Start/Stop', 'Logs', 'Updates', 'Shell Access']}>
   <Tab value="Start/Stop">
     ```bash
@@ -422,8 +480,11 @@ Commands you'll use regularly:
     # Stop NodeLink
     docker compose down
     
-    # Restart NodeLink (reload config changes)
-    docker compose restart
+    # Restart with the same settings
+    docker compose restart nodelink
+
+    # Apply changes to docker-compose.yml
+    docker compose up -d nodelink
     
     # Check if running
     docker compose ps
@@ -442,24 +503,30 @@ Commands you'll use regularly:
     ```
   </Tab>
   <Tab value="Updates">
+    For the supplied `build:` configuration, back up your Compose settings, replace `RELEASE_TAG` with the release you want, and rebuild:
+
     ```bash
-    # Update to latest version
-    cd NodeLink
-    git pull
+    git fetch --tags
+    git switch --detach "RELEASE_TAG"
     docker compose up -d --build
-    
-    # Or using Docker Hub images
-    docker compose pull
-    docker compose up -d
     ```
+
+    If the service uses a published `image:` instead, set its tag in Compose, then pull and recreate:
+
+    ```bash
+    docker compose pull nodelink
+    docker compose up -d nodelink
+    ```
+
+    Run the [version check](#verify-its-alive) again after either update.
   </Tab>
   <Tab value="Shell Access">
     ```bash
     # Access container shell
     docker compose exec nodelink sh
     
-    # Run commands inside container
-    docker compose exec nodelink npm run --version
+    # Check the Node.js runtime in the running container
+    docker compose exec nodelink node --version
     ```
   </Tab>
 </Tabs>
@@ -468,30 +535,45 @@ Commands you'll use regularly:
 
 ## Using Pre-built Images
 
-Don't want to build from source every time? Use the pre-built images from Docker Hub:
+Choose the channel before selecting a tag:
+
+<Cards>
+  <Card title="Stable release">
+    Pick a non-prerelease from [GitHub Releases](https://github.com/PerformanC/NodeLink/releases), then find its corresponding tag on [Docker Hub](https://hub.docker.com/r/performanc/nodelink/tags) or in [GitHub Container Registry](https://github.com/PerformanC/NodeLink/pkgs/container/nodelink). Older releases may only be on Docker Hub. A Git tag can include a leading `v` even when the image tag does not.
+  </Card>
+  <Card title="Development build">
+    Use `dev` to follow development or choose a published `dev-SHORT_SHA` tag to test one commit. These images can include changes that have not reached a stable release.
+  </Card>
+  <Card title="Reproducible deployment">
+    Use the exact published release tag for normal upgrades, or pin its manifest digest for an immutable deployment. `latest`, `dev`, minor-series tags, and branch tags are moving references. Do not infer stability from `latest` or assume that a release tag exists on both registries.
+  </Card>
+</Cards>
+
+The [publishing workflow](https://github.com/PerformanC/NodeLink/blob/dev/.github/workflows/docker-image.yml) publishes to GitHub Container Registry and also to Docker Hub when its credentials are configured. The listed builds target Linux on AMD64 and ARM64. Check the selected tag and available platforms before switching registries:
+
+```bash
+docker buildx imagetools inspect performanc/nodelink:IMAGE_TAG
+# Or, if the tag is listed in GitHub Container Registry:
+docker buildx imagetools inspect ghcr.io/performanc/nodelink:IMAGE_TAG
+```
+
+Replace `IMAGE_TAG` with the exact tag you found. If the manifest is missing, choose a registry that lists that tag or build from the matching source checkout. Then remove the service’s `build:` block, set `image:`, and keep the existing ports, volumes, and environment. This example uses Docker Hub:
 
 ```yaml
 services:
   nodelink:
-    image: performanc/nodelink:latest
-    # ... rest of your config ...
+    image: performanc/nodelink:IMAGE_TAG
+    # Keep your existing ports, volumes, and environment.
 ```
 
-Available tags:
+Before updating an existing service, check [Cache During Updates](#cache-during-updates). Pull and recreate the service, then [verify the running version](#verify-its-alive):
 
-<Cards>
-  <Card title="latest">
-    Most recent stable release. Updated with each new version. Safe for production.
-  </Card>
-  <Card title="v3.3.0">
-    Specific version tags. Pin to a version for consistency. Useful when you want predictable behavior.
-  </Card>
-  <Card title="dev">
-    Bleeding edge from main branch. Gets new features first. May break occasionally. Not for production.
-  </Card>
-</Cards>
+```bash
+docker compose pull nodelink
+docker compose up -d nodelink
+```
 
-Using pre-built images means faster deployments. No compile time. Just pull and run. The tradeoff is slightly larger images since they're built for multiple architectures.
+Use the same pull and recreate flow when changing image tags or digests. Manage Docker upgrades through Compose rather than relying on the application’s in-process updater.
 
 ---
 
@@ -525,13 +607,13 @@ Edit your `docker-compose.yml` to mount the directory:
 services:
   nodelink:
     volumes:
-      - ./local-music:/app/music
+      - ./local-music:/app/local-music:ro
     environment:
       NODELINK_SOURCES_LOCAL_ENABLED: "true"
-      NODELINK_SOURCES_LOCAL_BASEPATH: "/app/music/"
+      NODELINK_SOURCES_LOCAL_BASEPATH: "/app/local-music/"
 ```
 
-The volume mount makes your `local-music` folder appear inside the container at `/app/music`. The basepath tells NodeLink where to look for files.
+The volume mount makes your `local-music` folder appear inside the container at `/app/local-music`. The basepath tells NodeLink where to look for files.
 
 </Step>
 
@@ -539,17 +621,17 @@ The volume mount makes your `local-music` folder appear inside the container at 
 
 ### Load Tracks
 
-Restart NodeLink to apply changes:
+Recreate the service to apply changes:
 
 ```bash
-docker compose restart
+docker compose up -d nodelink
 ```
 
-Now you can load tracks using the `file://` protocol:
+Use the absolute path inside the container as the `identifier` when calling `/v4/loadtracks`:
 
 ```
-file:///app/music/song.mp3
-file:///app/music/albums/album1/track.flac
+/app/local-music/song.mp3
+/app/local-music/albums/album1/track.flac
 ```
 
 The path must start with the basepath you configured. NodeLink resolves the file and streams it like any other source.
@@ -590,7 +672,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/audio.yourdomain.com/privkey.pem;
     
     location / {
-        proxy_pass http://localhost:2333;
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -605,7 +687,7 @@ server {
 }
 ```
 
-This configuration handles HTTPS, WebSocket upgrades, and proper header forwarding. Get SSL certificates from Let's Encrypt using certbot. It's free and automated.
+This example assumes Nginx runs on the Docker host. Bind the Compose host port to loopback if only Nginx needs it. If Nginx runs on the same Compose network, point it at `nodelink:3000` instead and remove NodeLink’s `ports` mapping. The proxy forwards HTTP requests and WebSocket upgrades. Get SSL certificates from Let's Encrypt using certbot. It's free and automated.
 
 ### Resource Limits
 
@@ -632,29 +714,31 @@ Docker can monitor if NodeLink is actually responding, not just that the contain
 
 ```yaml
 healthcheck:
-  test: ["CMD", "curl", "-f", "http://localhost:2333/version"]
+  test:
+    - CMD
+    - node
+    - -e
+    - >-
+      fetch('http://127.0.0.1:' + process.env.NODELINK_SERVER_PORT + '/version', {
+        headers: { Authorization: process.env.NODELINK_SERVER_PASSWORD }
+      }).then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))
   interval: 30s
   timeout: 10s
   retries: 3
   start_period: 40s
 ```
 
-If the health check fails three times, Docker marks the container as unhealthy. Combined with restart policies, this provides automatic recovery from crashes or hangs.
+This optional check uses Node.js already installed in the image. If it fails three times after the startup grace period, Docker marks the container as unhealthy. The restart policy handles a process that exits; it does not restart a running container just because its health check fails.
 
 ### Firewall Configuration
 
-If NodeLink runs on a remote server, allow incoming connections:
+Decide which clients should be able to reach NodeLink before you publish its port. The supplied `3000:3000` mapping publishes the port on all host interfaces by default. On Linux with Docker’s bridge networking, [ordinary UFW rules do not control Docker-published ports](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-and-ufw). A deny rule or the output of `ufw status` is not enough to demonstrate that a published port is private.
 
-```bash
-# UFW (Ubuntu/Debian)
-sudo ufw allow 2333/tcp
+- **Bot or reverse proxy on the Docker host:** replace the existing port mapping with `"127.0.0.1:3000:3000"` and connect to `127.0.0.1:3000` from that host. If a proxy serves external clients, publish only the proxy’s required ports, normally `443` and optionally `80` for redirects or certificate validation.
+- **Bot or reverse proxy on the same Compose network:** remove the NodeLink service’s `ports` mapping entirely and connect to `nodelink:3000`. Keep the proxy and NodeLink on the same network.
+- **Direct access from another host:** publish only on the intended interface and restrict the permitted client networks with firewall rules appropriate to your Docker setup or with an upstream firewall. Verify connectivity from both an allowed client and a client that should be blocked. Keep authentication enabled.
 
-# firewalld (CentOS/RHEL)
-sudo firewall-cmd --add-port=2333/tcp --permanent
-sudo firewall-cmd --reload
-```
-
-Only open ports you actually use. If NodeLink is behind a reverse proxy, you might only need to open 80/443 for the proxy and keep 2333 local-only.
+See Docker’s [port publishing guide](https://docs.docker.com/engine/network/port-publishing/) for bind-address behavior and caveats on older Docker Engine releases.
 
 ### Security Checklist
 
@@ -695,11 +779,22 @@ docker compose logs nodelink
 
 Common problems and fixes:
 
-**Port already in use**: Something else is listening on 2333. Either stop that process or change NodeLink's port in `docker-compose.yml`:
+**Startup pauses before the server listens**: If the logs show a core package
+update followed by `npm error syscall spawn git` or `spawn git ENOENT`, check
+[NodeLink issue #277](https://github.com/PerformanC/NodeLink/issues/277). On
+affected images, the startup dependency updater can try to install packages
+that need Git, even though Git is not installed in the runtime image. This
+check is separate from server auto-updates, so disabling those does not prevent
+it on the affected builds. The log does not by itself point to a port or
+password problem. Check whether a later line confirms that NodeLink is
+listening. To upgrade, pull the intended image and recreate the container
+rather than installing Git inside the running container.
+
+**Port already in use**: Something else is listening on 3000. Choose a different host port in `docker-compose.yml` without changing the container port:
 
 ```yaml
 ports:
-  - "2334:2333"  # Use 2334 externally, 2333 internally
+  - "127.0.0.1:3001:3000"  # Keep this host-only; change the host port to 3001
 ```
 
 **Permission denied**: Docker doesn't have permission to bind the port or access volumes. On Linux, add your user to the docker group:
@@ -714,51 +809,42 @@ Log out and back in for the change to take effect.
 
 ### Can't Connect from Discord Bot
 
-First, verify NodeLink is accessible from outside the container:
+Test the same address and port the bot uses, from the bot’s host or network. For a remote deployment behind an HTTPS reverse proxy:
 
 ```bash
-curl http://your-server-ip:2333/version
+curl --fail -H "Authorization: YOUR_NODELINK_PASSWORD" https://audio.yourdomain.com/version
 ```
 
-If this fails, check your firewall rules. If it succeeds but your bot still can't connect, verify the password matches between your bot config and `docker-compose.yml`.
+If the bot shares the Compose network, test `http://nodelink:3000/version` on that network. For a bot running directly on the Docker host with a loopback mapping, use `http://127.0.0.1:3000/version`.
 
-For remote servers, ensure the firewall allows incoming connections:
-
-```bash
-sudo ufw status
-```
-
-The port (default 2333) should be listed as allowed.
+- **Connection refused or timeout:** check the container status with `docker compose ps`, then confirm the proxy target, port mapping, or shared network. See [Firewall Configuration](#firewall-configuration) before opening a port.
+- **HTTP 401:** check that the bot’s password matches the configured NodeLink password.
+- **HTTP succeeds but the bot still fails to connect:** check the bot’s TLS setting and confirm the reverse proxy forwards WebSocket upgrades.
 
 ### High CPU Usage
 
 Check how many players are active:
 
 ```bash
-curl http://localhost:2333/v4/stats -H "Authorization: yourPassword"
+curl http://localhost:3000/v4/stats -H "Authorization: yourPassword"
 ```
 
-Look at the `players` and `playingPlayers` counts. High CPU with many players is normal. If CPU is high with few players, enable cluster mode:
+Compare CPU usage with the `players` and `playingPlayers` counts and the container's CPU limit. If CPU is high with few active players, adding workers is not necessarily a fix. For a quota-limited container, try an explicit ceiling and compare CPU use and frame deficits under the same workload. See **Cluster Mode for Performance** under [Understanding the Configuration](#understanding-the-configuration).
 
-```yaml
-NODELINK_CLUSTER_ENABLED: "true"
-NODELINK_CLUSTER_WORKERS: "0"  # Use all cores
-```
-
-Restart after changing the config.
+Recreate the container after changing its Compose environment, for example with `docker compose up -d`.
 
 ### Audio Cutting Out
 
 This usually indicates network issues or event loop blocking. Check frame statistics in the stats endpoint:
 
 ```bash
-curl http://localhost:2333/v4/stats -H "Authorization: yourPassword"
+curl http://localhost:3000/v4/stats -H "Authorization: yourPassword"
 ```
 
-Look at `frameStats`. If `deficit` is positive or `nulled` is increasing, audio is being dropped. Try increasing the update interval:
+Look at `frameStats`. If `deficit` is positive or `nulled` is increasing, audio is being dropped. The player update interval controls how often NodeLink sends player state, not how often it sends audio frames. To reduce player-update traffic, you can set it explicitly, for example to 3000 ms:
 
 ```yaml
-NODELINK_PLAYERUPDATEINTERVAL: "1000"
+NODELINK_PLAYBACK_PLAYERUPDATEINTERVAL: "3000"
 ```
 
 Also check network latency between your server and Discord voice servers. High latency causes problems.
@@ -773,7 +859,7 @@ External memory grows with active players. This is normal. Each player holds aud
 
 Docker makes deploying NodeLink almost trivial. You don't need to be a DevOps expert. You don't need to understand multi-stage builds or image layers or any of that.
 
-The repository already has everything configured. A production-ready Dockerfile optimized for NodeLink's native modules and worker architecture. A comprehensive docker-compose.yml with every option documented. Health checks and restart policies. Security features enabled by default.
+The repository includes a Dockerfile, a Compose service, example settings, and a restart policy. Set a unique password and choose the appropriate port exposure before deploying.
 
 Just clone it, change the password, and run `docker compose up -d`. That's literally the deployment process.
 
@@ -794,7 +880,7 @@ Now that NodeLink is containerized and running:
   <Card title="Configure Sources" href="/docs/config">
     Enable Spotify, Apple Music, or other sources. Configure API keys and credentials.
   </Card>
-  <Card title="Set Up Monitoring" href="/docs/advenced/prometheus">
+  <Card title="Set Up Monitoring" href="/docs/advanced/prometheus">
     Add Prometheus metrics and Grafana dashboards. Know exactly how your instance is performing.
   </Card>
   <Card title="Explore Features" href="/docs/api/nodelink-features">
