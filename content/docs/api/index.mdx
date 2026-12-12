@@ -54,37 +54,41 @@ These features are exclusive to NodeLink or extend the standard behavior.
 
 ## Quick Reference: Search Prefixes
 
-When calling `/v4/loadtracks`, you can use these prefixes to search specific sources:
+When calling `/v4/loadtracks`, put a source prefix inside the `identifier` parameter. Prefer an explicit prefix for portable clients: a bare query can depend on the server's [default source and worker configuration](/docs/api/rest#tracks--items). A prefix is available only when its source is enabled and loads successfully.
 
 | Prefix | Source | Description |
 | :--- | :--- | :--- |
 | `ytsearch:` | YouTube | Standard video search |
 | `ytmsearch:` | YouTube Music | Music-only search |
 | `scsearch:` | SoundCloud | Track search |
-| `search:` | Unified | Search across `unifiedSearchSources` |
-| `spsearch:` | Spotify | Metadata search (mirrors to YouTube) |
-| `amsearch:` | Apple Music | Metadata search (mirrors to YouTube) |
+| `search:` | Unified | Search across `search.unifiedSources`; results come back as a playlist |
+| `spsearch:` | Spotify | Metadata search; playback depends on a matching audio source |
+| `amsearch:` | Apple Music | Metadata search; playback depends on a matching audio source |
 | `dzsearch:` | Deezer | Direct audio search |
-| `tdsearch:` | Tidal | Metadata search (mirrors to YouTube) |
+| `dzisrc:` | Deezer | Look up a track by ISRC |
+| `tdsearch:` | Tidal | Metadata search; playback depends on a matching audio source |
 | `bcsearch:` | Bandcamp | Track search |
 | `admsearch:` | Audiomack | Track search |
 | `audiomack:` | Audiomack | Alias of `admsearch:` |
 | `gaanasearch:` | Gaana | Track search |
 | `jssearch:` | JioSaavn | Track search |
-| `lfsearch:` | Last.fm | Metadata search (mirrors to YouTube) |
+| `lfsearch:` | Last.fm | Metadata search; playback depends on a matching audio source |
 | `pdsearch:` | Pandora | Track search |
 | `vksearch:` | VK Music | Track search |
-| `mcsearch:` | Mixcloud | Track search |
+| `mcsearch:` | Mixcloud / Monochrome | Both declare this alias; use `mixcloud:` or `monochrome:` to select one explicitly |
 | `ncsearch:` | NicoVideo | Video search |
 | `nicovideo:` | NicoVideo | Alias of `ncsearch:` |
 | `bilibili:` | Bilibili | Video search |
-| `shsearch:` | Shazam | Metadata search (mirrors to YouTube) |
+| `shsearch:` | Shazam | Metadata search; playback depends on a matching audio source |
 | `szsearch:` | Shazam | Alias of `shsearch:` |
 | `ebox:` | Eternal Box | Infinite Jukebox search |
 | `jukebox:` | Eternal Box | Alias of `ebox:` |
 | `slsearch:` | Songlink | Aggregated search (Odesli) |
 | `qbsearch:` | Qobuz | Track search |
+| `qbisrc:` | Qobuz | Look up a track by ISRC |
 | `ymsearch:` | Yandex Music | Track search |
+| `ntsearch:` | NetEase | Track search when the source is available |
+| `ihsearch:` | iHeartRadio | Search when the source is available |
 | `ausearch:` | Audius | Track search |
 | `azsearch:` | Amazon Music | Track search |
 | `agsearch:` | Anghami | Track search |
@@ -109,18 +113,33 @@ The format is:
 
 `<prefix>:<type>:<query>`
 
-Supported types: `track` (default), `playlist`, `album`, `artist`, `channel`.
+The source manager recognizes `track` (default), `playlist`, `album`,
+`artist`, and `channel`. Support varies by provider. SoundCloud also parses
+its own modifiers inside the query; for example, use `scsearch:playlists:lofi beats`
+or `scsearch:users:trap nation`. The plural form passes through the common parser
+to SoundCloud's own parser.
 
 Examples:
 
 - `ytsearch:playlist:billie eilish` (returns playlist results)
 - `ytmsearch:album:daft punk` (returns album results)
-- `scsearch:playlist:lofi beats` (returns SoundCloud playlists)
-- `scsearch:user:trap nation` (returns SoundCloud users)
+- `scsearch:playlists:lofi beats` (returns SoundCloud playlists)
+- `scsearch:users:trap nation` (returns SoundCloud users)
 
 <Callout type="warn">
-  Playlist and channel search results are **not playable tracks**. Use the returned `info.uri` to call `/v4/loadtracks` and then play the resulting playlist tracks.
+  A search result can represent a playlist, album, channel, or profile rather than
+  a playable track. Check `pluginInfo.type`. For a playlist or album entry,
+  load its `info.uri` again to obtain the tracks. Treat channel and profile
+  entries as navigation results; a playable playlist is not guaranteed.
 </Callout>
+
+## Unified Search
+
+`search:<query>` combines the search results from `search.unifiedSources`.
+If there are matches, read the tracks from `data.tracks` on a response with
+`loadType: "playlist"`. If no source returns search matches, the response has
+`loadType: "empty"`. A source failure does not discard results from other
+sources.
 
 ## Recommendation Prefixes
 
@@ -134,6 +153,9 @@ Some sources can return recommended tracks when you use a `*rec` prefix.
 | `tdrec:` | Tidal | Recommendations by track id or search query |
 | `jsrec:` | JioSaavn | Recommendations by track id or search query |
 | `vkrec:` | VK Music | Recommendations (requires VK auth) |
+| `lmrec:` | Letras.mus.br | Artist radio from a Letras.mus.br URL or search query |
+| `qbrec:` | Qobuz | Recommendations when the source is available |
+| `ymrec:` | Yandex Music | Recommendations when the source is available |
 
 <Callout type="info">
   Local files can be loaded by absolute path (e.g., `C:\music\track.mp3`) or with `local:` + a relative path from `sources.local.basePath`.

@@ -11,56 +11,69 @@ import { ApiCard, ApiSection, ApiSchema } from '@/components/api-ui';
 NodeLink supports receiving real-time chat messages from YouTube live streams via a WebSocket connection.
 
 <Callout type="info">
-This feature works by scraping the YouTube live chat feed. It does not require a Google Cloud API Key if your node is correctly configured with YouTube cookies or OAuth.
+This endpoint uses the configured YouTube source and does not call the Google Cloud Data API. Live chat must be available for the stream. Availability can depend on YouTube and your source configuration.
 </Callout>
 
 ## Connecting
 
-Connect to the live chat WebSocket using the video identifier:
+Connect to the live chat WebSocket and send the same `Authorization`, `User-Id`, and `Client-Name` headers as the [main WebSocket](/docs/api/websocket#connection):
 
 `WS /v4/websocket/youtube/live/{videoId}`
 
 You can provide:
 - **videoId**: The 11-character YouTube video ID (e.g., `dQw4w9WgXcQ`).
 - **guildId**: If a player in that guild is currently playing a YouTube video, NodeLink will automatically resolve the video ID.
-- **encodedTrack**: A base64 encoded YouTube track string.
+- **encodedTrack**: A NodeLink-encoded YouTube track. It must fit in a single path segment. Use the video ID if the encoded value contains a path separator.
 
 ## Event Format
 
-Messages are sent as JSON strings.
+NodeLink sends batches as JSON with `op: "actions"` and an `actions` array. Depending on the server path and WebSocket client, the JSON can arrive as bytes; decode those bytes as UTF-8 before parsing. Process every entry in the array.
 
 ### Chat Message
 
 ```json
 {
-  "type": "message",
-  "author": {
-    "name": "Lucas",
-    "id": "UC...",
-    "avatar": "https://...",
-    "isOwner": false,
-    "isModerator": true,
-    "isVerified": true
-  },
-  "content": "Hello world!",
-  "timestamp": 1733612345678
+  "op": "actions",
+  "actions": [
+    {
+      "type": "text",
+      "id": "message-id",
+      "timestamp": "1733612345678000",
+      "author": {
+        "name": "Lucas",
+        "id": "UC...",
+        "photo": "https://example.com/avatar.png",
+        "badges": ["Moderator"]
+      },
+      "message": "Hello world!"
+    }
+  ]
 }
 ```
+
+The timestamp comes from YouTube in **microseconds**, not milliseconds. Author and message fields may be absent when YouTube does not supply them.
 
 ### Action Event (SuperChats, Memberships)
 
 ```json
 {
-  "type": "action",
-  "action": "superchat",
-  "author": { ... },
-  "amount": "$5.00",
-  "content": "Great stream!",
-  "timestamp": 1733612345678
+  "op": "actions",
+  "actions": [
+    {
+      "type": "paid",
+      "id": "paid-message-id",
+      "timestamp": "1733612348678000",
+      "author": { "name": "Lucas" },
+      "message": "Great stream!",
+      "amount": "$5.00"
+    }
+  ]
 }
 ```
 
+The other action types are `membership` and `gift`. Treat `amount` as optional display text, not a numeric value.
+
 ## Implementation Notes
 
-- **Clustering**: If cluster mode is enabled, NodeLink will automatically delegate the live chat fetcher to a specialized **Source Worker** to prevent blocking the main process event loop.
+- **Clustering**: When a specialized **Source Worker** manager is available, NodeLink delegates live chat fetching to it. Otherwise the local YouTube source handles the connection.
 - **Rate Limits**: YouTube may temporarily block chat scraping if too many concurrent connections are made from the same IP.

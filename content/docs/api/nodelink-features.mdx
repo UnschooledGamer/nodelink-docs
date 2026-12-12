@@ -36,7 +36,9 @@ Features unique to NodeLink that extend beyond standard Lavalink compatibility.
     <Accordions>
       <Accordion title="MixStartedEvent">
         Emitted when a layer is successfully added and begins buffering.
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
     "op": "event",
     "type": "MixStartedEvent",
@@ -202,9 +204,13 @@ sponsorblock: {
   </ApiSection>
 </ApiCard>
 
+<Callout type="info" title="Preloading and crossfade are separate">
+  Setting `nextTrack` prepares a future track. Crossfade is configured separately under `playback.audio.crossfade`. Check the default in your release’s `config.default.ts` and enable it in `config.ts` explicitly if you want crossfade.
+</Callout>
+
 ## Enhanced Track Metadata
 
-<ApiCard name="Holo Tracks" method="CONFIG" url="enableHoloTracks" description="Automatically enriches tracks with comprehensive metadata when they start playing.">
+<ApiCard name="Holo Tracks" method="CONFIG" url="experimental.enableHoloTracks" description="Automatically enriches tracks with comprehensive metadata when they start playing.">
   <ApiSection title="Overview">
 When enabled in config.ts, NodeLink makes an additional API call to YouTube when a track starts, gathering rich metadata that would normally require multiple separate API calls. The enriched data includes channel information (name, subscribers, verified status), track details (views, publish date, keywords), media quality options, external links from the channel (Spotify, Instagram), and multiple thumbnail resolutions. All data is returned in the `pluginInfo` object with `type: "holo"` during the TrackStartEvent.
   </ApiSection>
@@ -212,12 +218,14 @@ When enabled in config.ts, NodeLink makes an additional API call to YouTube when
   <ApiSection title="Configuration">
 ```ts
 // config.ts
-enableHoloTracks: true
+experimental: {
+  enableHoloTracks: true
+}
 ```
 
 ```bash
 # Docker environment variable
-NODELINK_ENABLEHOLOTRACKS=true
+NODELINK_EXPERIMENTAL_ENABLEHOLOTRACKS=true
 ```
   </ApiSection>
 
@@ -330,7 +338,7 @@ Adds one extra YouTube API request per track start (100-300ms latency). Only wor
     "title": "Never Gonna Give You Up",
     "description": "1987 song by Rick Astley",
     "paragraphs": [
-      ""Never Gonna Give You Up" is the debut single recorded by English singer-songwriter Rick Astley...",
+      "Never Gonna Give You Up is the debut single recorded by English singer-songwriter Rick Astley...",
       "The song was a worldwide number-one hit, initially in the United Kingdom in 1987..."
     ],
     "url": "https://en.wikipedia.org/wiki/Never_Gonna_Give_You_Up",
@@ -384,26 +392,31 @@ Adds one extra YouTube API request per track start (100-300ms latency). Only wor
 <ApiCard name="LoadLyrics" method="GET" url="/v4/loadlyrics" description="Load synced or unsynced lyrics from multiple sources automatically.">
   <ApiSection title="Query Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="Base64 encoded track string" />
-    <ApiSchema name="lang" type="string" description="Language code for lyrics (e.g., 'en', 'es', 'pt', 'ja')" />
+    <ApiSchema name="lang" type="string" description="Requested language, if supported by the selected provider. For example: en, es, pt, or ja." />
   </ApiSection>
 
   <ApiSection title="Lyrics Sources">
-<Callout type="info" title="Source Priority">
-NodeLink automatically tries multiple sources in order until lyrics are found:
+<Callout type="info" title="Provider Selection">
+NodeLink can try the track’s own lyrics provider. It then considers enabled
+providers in `lyrics.preferredSources` order, followed by the remaining loaded
+providers. In development builds, a result with better timing coverage can
+outrank an earlier fallback result. YouTube captions can help with timing
+alignment or serve as a fallback.
 
-1. **YouTube Captions** - Synced, timestamped lyrics from captions
-2. **Musixmatch** - Large database of synced lyrics
-3. **LRCLib** - Open-source community synced lyrics
-4. **Genius** - Community-sourced plain text lyrics
-
-The `source` field in the response indicates which provider returned the lyrics.
+For development-only provider selection, captions, and response details, see
+the [LoadLyrics REST reference](/docs/api/rest#loadlyrics). For raw LRCLIB YAML,
+see [LRCLIB Word Sync](/docs/config#lrclib-word-sync).
 </Callout>
   </ApiSection>
 
   <ApiSection title="Example Request">
+    Set `NODELINK_URL` to the server’s base URL, `NODELINK_PASSWORD` to its
+    password, and `ENCODED_TRACK` to an encoded track from LoadTracks.
 ```bash
-curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQXN0bGV5...&lang=en" \
-     -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/loadlyrics" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "lang=en"
 ```
   </ApiSection>
 
@@ -415,21 +428,21 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": true,
-    "lang": "en",
-    "source": "youtube",
+    "name": "original",
+    "provider": "youtube",
     "lines": [
       {
-        "text": "♪ We're no strangers to love ♪",
+        "text": "One sample line",
         "time": 18640,
         "duration": 3240
       },
       {
-        "text": "♪ You know the rules and so do I ♪",
+        "text": "A second sample line",
         "time": 22640,
         "duration": 4320
       },
       {
-        "text": "♪ A full commitment's what I'm thinking of ♪",
+        "text": "A final sample line",
         "time": 27640,
         "duration": 4100
       }
@@ -444,23 +457,23 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": false,
-    "lang": "en",
-    "source": "genius",
+    "name": "original",
+    "provider": "genius",
     "lines": [
       {
-        "text": "We're no strangers to love",
-        "time": null,
-        "duration": null
+        "text": "One sample line",
+        "time": 0,
+        "duration": 0
       },
       {
-        "text": "You know the rules and so do I",
-        "time": null,
-        "duration": null
+        "text": "A second sample line",
+        "time": 0,
+        "duration": 0
       },
       {
-        "text": "A full commitment's what I'm thinking of",
-        "time": null,
-        "duration": null
+        "text": "A final sample line",
+        "time": 0,
+        "duration": 0
       }
     ]
   }
@@ -549,14 +562,22 @@ curl -X GET "http://your-server.com/v4/loadchapters?encodedTrack=QAAAAAMAM0hvdyB
 
 ## Direct Streaming
 
-<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Stream audio directly from NodeLink without Discord voice connection.">
+Use `/v4/trackstream` to resolve a provider URL as JSON. Use
+`/v4/loadstream` to receive audio bytes from NodeLink. Neither endpoint
+requires a Discord voice connection. In the examples below, set
+`NODELINK_URL` to the server’s base URL, `NODELINK_PASSWORD` to its password,
+and `ENCODED_TRACK` to an encoded track from LoadTracks.
+
+<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Resolve a provider URL and stream metadata without opening a Discord voice connection.">
   <ApiSection title="Configuration">
 <Callout type="warn" title="Feature Must Be Enabled">
 This feature must be explicitly enabled in your configuration:
 
 ```ts
 // config.ts
-enableTrackStreamEndpoint: true
+api: {
+  enableTrackStreamEndpoint: true
+}
 ```
 </Callout>
   </ApiSection>
@@ -568,28 +589,24 @@ enableTrackStreamEndpoint: true
 
   <ApiSection title="Example Request">
 ```bash
-curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&itag=251" \
-     -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/trackstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "itag=251"
 ```
   </ApiSection>
 
   <ApiSection title="Use Cases">
-<Callout type="info" title="Common Applications">
-- Radio/streaming applications that need raw audio
-- Bot audio recording and archiving systems
-- Audio preview functionality
-- Custom audio processing pipelines
-- Downloading tracks for offline playback
-</Callout>
-
-<Callout type="warn" title="Security Warning">
-Enable this feature carefully as it allows direct audio downloads. Consider rate limiting and authentication.
+<Callout type="info" title="Provider URLs">
+Use this endpoint when your client will open the provider URL itself, for
+example to play an audio preview. Provider URLs can expire; avoid logging or
+sharing them.
 </Callout>
   </ApiSection>
 
   <ApiSection title="Response">
     <Accordions>
-      <Accordion title="Example Response">
+      <Accordion title="Example Response (YouTube)">
 ```json
 {
   "url": "https://[CENSORED].googlevideo.com/videoplayback?expire=[CENSORED]&ei=[CENSORED]&ip=[CENSORED]&id=[CENSORED]&itag=251&source=youtube&requiressl=yes...",
@@ -625,20 +642,24 @@ Enable this feature carefully as it allows direct audio downloads. Consider rate
 }
 ```
 
-<p>The response includes: <strong>url</strong> (Direct streaming URL that expires after some time), <strong>protocol</strong> (Streaming protocol http/https), <strong>format</strong> (Audio format being streamed), <strong>hlsUrl</strong> (HLS playlist URL if available), and <strong>formats</strong> (All available quality/format options with their itags).</p>
+<p>The fields depend on the resolver. A response can include a provider URL,
+its protocol and format, an HLS playlist URL, or a provider-specific format
+list. Do not assume every source returns all of these fields.</p>
       </Accordion>
     </Accordions>
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Stream raw PCM audio for custom processing or recording.">
+<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Returns audio bytes in the HTTP response without a Discord voice connection.">
   <ApiSection title="Configuration">
 <Callout type="warn" title="Feature Must Be Enabled">
 Enable the endpoint in config:
 
 ```ts
 // config.ts
-enableLoadStreamEndpoint: true
+api: {
+  enableLoadStreamEndpoint: true
+}
 ```
 </Callout>
   </ApiSection>
@@ -650,22 +671,123 @@ enableLoadStreamEndpoint: true
     <ApiSchema name="filters" type="object | string" description="JSON filters object (query can be JSON string)." />
   </ApiSection>
 
-  <ApiSection title="Example Request">
+  <ApiSection title="Stable PCM Example">
 ```bash
-curl -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
-     -H "Authorization: yourPassword" \
-     --output track.pcm
+curl --fail --get "$NODELINK_URL/v4/loadstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "position=0" \
+  --output track.pcm
 ```
+  </ApiSection>
+
+  <ApiSection title="Use Cases">
+    Use the audio body for radio streams, recording where permitted, audio
+    previews, and custom processing. For development format options and range
+    behavior, see the [LoadStream REST reference](/docs/api/rest#loadstream).
   </ApiSection>
 
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Audio Stream">
-        Returns a raw PCM stream with `Content-Type: audio/l16;rate=48000;channels=2`.
+        The stable endpoint returns headerless, signed 16-bit little-endian
+        PCM, 48 kHz, stereo. Development builds can also return WAV, pass
+        through source bytes, or return a JSON format list. See the
+        [response format table](/docs/api/rest#loadstream) before opening a
+        response as raw audio.
       </Accordion>
     </Accordions>
   </ApiSection>
 </ApiCard>
+
+## HTTP Audio Without Discord Players
+
+Development builds that support `playback.disablePlayers` can run without
+Discord player sessions. The flag defaults to `false`. You do not need to
+enable it just to make an HTTP audio request.
+
+| Interface | With `playback.disablePlayers: true` |
+| --- | --- |
+| REST under `/v4/sessions/{sessionId}` | Authenticated requests return `404`. |
+| Main WebSocket and voice relay | Upgrades at `/v4/websocket` and `/v4/websocket/voice/{guildId}` are rejected with `404`. |
+| `/v4/trackstream`, `/v4/loadstream`, and HLS | Enable the relevant `api` flag separately. These endpoints do not require a Discord session. |
+| YouTube live chat WebSocket | Not disabled by this player flag. It still needs its normal request headers and a configured source that supports live chat. |
+
+## HLS Audio Output
+
+<Callout type="info" title="Development builds">
+  This is NodeLink’s HLS output API, available only in builds that include
+  `api.enableHlsEndpoint`. A provider returning an HLS URL from
+  `/v4/trackstream` is a separate feature.
+</Callout>
+
+Add `enableHlsEndpoint: true` to the existing `api` block and restart
+NodeLink. Begin with a seekable track of known duration. Clients must support
+Opus in fragmented MP4 and send the NodeLink `Authorization` header with
+every request, including the URLs loaded from the playlist. Keep the
+password in a trusted client or backend; do not add it to playlist URLs
+or expose it in a public player.
+
+<ApiCard name="HLS Playlist" method="GET" url="/v4/hls/playlist.m3u8" description="Return an HLS manifest for an encoded track.">
+  <ApiSection title="Query Parameters">
+    <ApiSchema name="encodedTrack" type="string" required description="Encoded track from the loadTracks response. URL-encode it as a query value." />
+    <ApiSchema name="segmentDuration" type="number" description="Target segment duration in seconds, from 1 to 15. Defaults to 4; the last advertised VOD segment can be shorter." />
+    <ApiSchema name="volume" type="number" description="Volume from 0 to 1000. Defaults to 100." />
+    <ApiSchema name="filters" type="JSON string" description="Optional playback filters object. URL-encode it as a query value." />
+  </ApiSection>
+
+  <ApiSection title="Fetch the Playlist">
+```bash
+curl --fail --get "$NODELINK_URL/v4/hls/playlist.m3u8" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK"
+```
+  </ApiSection>
+
+  <ApiSection title="Playlist and Fragments">
+    The response is an M3U8 playlist. The initialization URI points to
+    `/v4/hls/init.mp4` and media URIs point to `/v4/hls/segment.m4s`.
+    Resolve relative URIs against the playlist URL and retain their query
+    strings. If a session expires, request a new playlist using the original
+    encoded track.
+  </ApiSection>
+</ApiCard>
+
+<Callout type="warn" title="Use the full playlist URL">
+  Request `/v4/hls/playlist.m3u8` rather than the slashless
+  `/v4/hls` alias. The alias can return a manifest, but its relative fragment
+  paths resolve outside `/v4/hls/`. Tracks marked as live or without a known
+  duration do not get playable media entries in the current manifest.
+</Callout>
+
+A `401` means the request lacks valid authentication. An authenticated
+`404` on the playlist can mean HLS is disabled or the build does not include
+the endpoint. On a fragment URL taken from a working playlist, a `404` can
+mean its HLS session has expired.
+
+## Source Health
+
+<Callout type="info">
+  Source health is available in development builds that include it. It is not part of the current stable API. In supported builds, check `sourceHealth.enabled` in [`GET /v4/info`](/docs/api/rest#getinfo) before relying on it.
+</Callout>
+
+<ApiCard name="GetSourceHealth" method="GET" url="/v4/sources/health" description="Inspect the health of audio providers on this NodeLink instance.">
+  <ApiSection title="Example Request">
+```bash
+curl --fail "http://localhost:3000/v4/sources/health" \
+  -H "Authorization: YOUR_NODELINK_PASSWORD"
+```
+  </ApiSection>
+  <ApiSection title="Reading the Response">
+    - `enabled` says whether tracking is enabled. A supported server with tracking disabled returns HTTP 200 with `enabled: false`, zero summary counts, and an empty `sources` map.
+    - `timestamp` is the snapshot time in Unix milliseconds. `summary` counts registered sources by status; `sources` maps names to individual diagnostics.
+    - Each source has a `status`: `unknown`, `idle`, `healthy`, `degraded`, `unavailable`, `rate_limited`, `restricted`, or `misconfigured`. Read `reason`, `message`, and `recommendedAction` as diagnostic hints. `unknown` or `idle` does not establish an outage.
+    - `latency` is a rolling sample in milliseconds (p50, p95, jitter, and average), omitted until there are enough samples. `successRate`, when present, is a rounded percentage of recorded requests, not a percentage over the latency window. `circuitBreaker` can be `CLOSED`, `OPEN`, or `HALF_OPEN`. Treat this as diagnostic state, not a guarantee that requests are blocked.
+    - `probe` reports scheduling and progress, including the interval, last and next run timestamps (which can be null), and current and next sources. It does not test every provider on demand.
+  </ApiSection>
+</ApiCard>
+
+Use this endpoint to distinguish a provider issue from an instance-wide outage. Provider operations and eligible lightweight probes contribute to health; this is not a test of Discord voice or end-to-end audio playback. For live changes, see [Source Health Events](/docs/api/websocket#source-health-events). For defaults and provider overrides, see [Source Health Monitoring](/docs/config#source-health-monitoring).
 
 ## Monitoring & Metrics
 
@@ -766,7 +888,9 @@ Beyond standard Lavalink stats, NodeLink includes `detailedStats` with granular 
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response">
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
   "players": 5,
   "playingPlayers": 3,
@@ -975,7 +1099,8 @@ NodeLink supports selecting specific audio tracks for videos that contain multip
     To see this information, you must load the track using `loadTracks`.
 
 ```json
-"pluginInfo": {
+{
+  "pluginInfo": {
     "audioTracks": [
         {
             "id": "en",
@@ -990,6 +1115,7 @@ NodeLink supports selecting specific audio tracks for videos that contain multip
             "isAutoDubbed": true
         }
     ]
+  }
 }
 ```
 
