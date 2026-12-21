@@ -56,52 +56,54 @@ We built this so you can read the code, understand the stack traces, and realize
 ---
 ## Let's get you running
 
-Enough talking, let's make some noise. NodeLink requires only Node.js, which runs on Linux, Windows, and macOS.
+Enough talking, let's make some noise. To install NodeLink from source, you need Git and Node.js. The steps below cover Windows, Linux, and macOS.
 
 <Steps>
   <Step>
     ### Prerequisites
     
-    Before we start, make sure you have **Node.js (v22+)** and **Git** installed.
+    Choose the NodeLink release you want from [GitHub Releases](https://github.com/PerformanC/NodeLink/releases). Check `engines.node` in that tag’s `package.json`, then install the newest [supported Node.js LTS release](https://nodejs.org/en/about/previous-releases) that satisfies it. The commands below install the latest LTS. If you need a different supported LTS line for your selected release, choose it on the [Node.js downloads page](https://nodejs.org/en/download).
     
     <Tabs items={['Windows', 'Linux', 'macOS']}>
       <Tab value="Windows">
         The easiest way is using `winget` in PowerShell:
         ```powershell
-        winget install OpenJS.NodeJS
+        winget install --id OpenJS.NodeJS.LTS --exact
         winget install Git.Git
         ```
-        *Alternatively, download the installers from [nodejs.org](https://nodejs.org) and [git-scm.com](https://git-scm.com).*
+        *Alternatively, select the LTS installer on [nodejs.org](https://nodejs.org/en/download) and install Git from [git-scm.com](https://git-scm.com). Open a new terminal after installation.*
       </Tab>
       <Tab value="Linux">
         Using a package manager (Ubuntu/Debian example):
         ```bash
         # Install Git
         sudo apt update && sudo apt install git -y
-        
-        # Install Node.js 22.x
-        curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-        sudo apt-get install -y nodejs
+        ```
+        Install [nvm](https://github.com/nvm-sh/nvm#installing-and-updating), open a new shell, then run:
+        ```bash
+        nvm install --lts
         ```
       </Tab>
       <Tab value="macOS">
-        If you have **Homebrew** installed, it's a breeze:
+        Install Git with Homebrew, then install Node.js using the LTS installer on the [Node.js downloads page](https://nodejs.org/en/download). If you already use [nvm](https://github.com/nvm-sh/nvm#installing-and-updating), run `nvm install --lts` instead.
         ```bash
-        brew install node
         brew install git
         ```
       </Tab>
     </Tabs>
+
+    Verify the active runtime with `node --version` before installing dependencies.
   </Step>
 
   <Step>
     ### Clone the Magic
     
-    Bring the project to your machine.
+    Replace `RELEASE_TAG` with the exact Git tag of the release you chose above, including any leading `v`. Keep the tag in your deployment notes so you can reinstall the same release.
     
     ```bash
-    git clone https://github.com/PerformanC/NodeLink.git
+    git clone --branch RELEASE_TAG https://github.com/PerformanC/NodeLink.git
     cd NodeLink
+    node -p "require('./package.json').engines.node"
     ```
   </Step>
 
@@ -130,6 +132,7 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
         ```bash
         bun install
         ```
+        This installs dependencies with Bun. The startup commands below still use Node.js; use `bun run start:bun` if you want to run NodeLink with Bun.
       </Tab>
     </Tabs>
   </Step>
@@ -137,28 +140,27 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
   <Step>
     ### Config & Fly
     
-    Copy the default configuration and start the server.
+    On first setup, copy `config.default.ts` to `config.ts`. Set your own `server.password` before making the server reachable from other machines. If you already have a `config.ts`, keep it and compare it with the defaults for this release instead of copying over it.
     
     <Tabs items={['Bash (Linux/macOS)', 'PowerShell (Windows)', 'CMD (Windows)']}>
       <Tab value="Bash (Linux/macOS)">
         ```bash
         cp config.default.ts config.ts
-        npm run start
         ```
       </Tab>
       <Tab value="PowerShell (Windows)">
         ```powershell
         Copy-Item config.default.ts -Destination config.ts
-        npm run start
         ```
       </Tab>
       <Tab value="CMD (Windows)">
         ```cmd
         copy config.default.ts config.ts
-        npm run start
         ```
       </Tab>
     </Tabs>
+
+    After saving your configuration, start the server with `npm run start`.
   </Step>
 </Steps>
 
@@ -173,7 +175,7 @@ Enough talking, let's make some noise. NodeLink requires only Node.js, which run
   <Card title="Configuration" href="/docs/config">
     Tweak the engine. Configure your sources, filters, and limits.
   </Card>
-  <Card title="API Reference" href="/docs/API">
+  <Card title="API Reference" href="/docs/api">
     For the curious minds who want to see the raw endpoints.
   </Card>
 </Cards>

@@ -111,7 +111,9 @@ The REST API allows you to manage sessions, players, and resolve audio tracks. A
       </Accordion>
       <Accordion title="playlist">
         Contains playlist metadata and a list of tracks.
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
   "loadType": "playlist",
   "data": {
@@ -130,7 +132,9 @@ The REST API allows you to manage sessions, players, and resolve audio tracks. A
       </Accordion>
       <Accordion title="search">
         Contains a list of tracks found by the query.
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
   "loadType": "search",
   "data": [
@@ -206,13 +210,23 @@ curl -X GET "http://your-server.com/v4/loadtracks?identifier=ytsearch:never%20go
   <ApiSection title="Identifier Notes">
     <Accordions>
       <Accordion title="Unified Search">
-        Use `search:query` to search across `unifiedSearchSources`.
+        Use `search:query` to query the source names in `search.unifiedSources`.
+        The combined result is a playlist (`data.tracks`), not a search array.
+        If no source returns matches, the response is `{ "loadType": "empty", "data": {} }`.
+      </Accordion>
+      <Accordion title="Default Source">
+        For a bare query, the REST parser selects `search.defaultSource` (the first
+        entry if it is an array). On the stable release, configurations that
+        delegate to a playback worker without a dedicated source worker can
+        reject bare identifiers. Use a source prefix or `search:` to avoid
+        depending on the worker layout.
       </Accordion>
       <Accordion title="Search Type Modifiers">
         Use `<prefix>:<type>:<query>` to filter the result kind (where supported).
 
         - Types: `track` (default), `playlist`, `album`, `artist`, `channel`
-        - Example: `ytsearch:playlist:billie eilish`
+        - YouTube playlist example: `ytsearch:playlist:billie eilish`
+        - SoundCloud uses provider-specific modifiers such as `scsearch:playlists:lofi beats` and `scsearch:users:trap nation`.
       </Accordion>
       <Accordion title="Playlist and Channel Results">
         Some searches (e.g., `ytsearch:playlist:...`) return **playlist/channel entries**, not playable tracks. These items include `pluginInfo.type` like `playlist_result` or `channel_result`.  
@@ -222,12 +236,12 @@ curl -X GET "http://your-server.com/v4/loadtracks?identifier=ytsearch:never%20go
         Use `*rec` prefixes to fetch recommendations (e.g., `ytrec:videoId`, `sprec:seed_tracks=...`).
       </Accordion>
       <Accordion title="Local Files">
-        You can pass an absolute path (e.g., `C:\music\track.mp3`) or `local:relative/path.mp3` (resolved against `sources.local.basePath`).
+        Use `local:relative/path.mp3` or an absolute path inside `sources.local.basePath`. Paths refer to the machine or container running NodeLink.
       </Accordion>
     </Accordions>
   </ApiSection>
   <ApiSection title="Notes">
-    `frameStats` includes `expected` (total expected frames) and `deficit` when players are active.
+    URL-encode the `identifier` value, including spaces and special characters. With curl, use `--get --data-urlencode "identifier=ytsearch:never gonna give you up"`.
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
@@ -737,6 +751,51 @@ curl -X DELETE "http://your-server.com/v4/sessions/yourSessionId/players/yourGui
   </ApiSection>
 </ApiCard>
 
+## Player Groups
+
+Groups belong to a session. They let a client change membership or apply player updates to multiple guilds in that session. A group update is not atomic across guilds.
+
+<ApiCard name="List Groups" method="GET" url="/v4/sessions/{sessionId}/groups" description="Returns the groups in this session.">
+  <ApiSection title="Response">
+    Returns an array of group objects with `id`, `guildIds`, and `createdAt` (Unix time in milliseconds).
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="Create Group" method="POST" url="/v4/sessions/{sessionId}/groups" description="Creates a group, optionally with initial guilds.">
+  <ApiSection title="Example Body">
+```json
+{
+  "id": "lobby",
+  "guildIds": ["123456789012345678"]
+}
+```
+    Returns the created group with HTTP 201. Duplicate IDs return HTTP 409.
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="Get Group" method="GET" url="/v4/sessions/{sessionId}/groups/{groupId}" description="Returns a group or HTTP 404 if it does not exist." />
+
+<ApiCard name="Update Group" method="PATCH" url="/v4/sessions/{sessionId}/groups/{groupId}" description="Changes membership or applies playback settings to the group's players.">
+  <ApiSection title="Body Parameters">
+    <ApiSchema name="players.add" type="string[]" description="Guild IDs to add." />
+    <ApiSchema name="players.remove" type="string[]" description="Guild IDs to remove." />
+    <ApiSchema name="track" type="object | null" description="Track update; null stops playback." />
+    <ApiSchema name="position" type="number" description="Start position or seek target, in milliseconds." />
+    <ApiSchema name="endTime" type="number | null" description="End position, in milliseconds." />
+    <ApiSchema name="volume" type="number" description="Player volume, from 0 to 1000." />
+    <ApiSchema name="paused" type="boolean" description="Pause or resume the players." />
+    <ApiSchema name="filters" type="object" description="Player filters." />
+    <ApiSchema name="fading" type="object" description="Playback fading configuration." />
+    <ApiSchema name="loudnessNormalizer" type="boolean" description="Enable or disable loudness normalization." />
+    <ApiSchema name="ducking" type="boolean" description="Enable or disable audio ducking." />
+  </ApiSection>
+  <ApiSection title="Response">
+    Adds a `players` array of successful player states to the group object. Check the optional `errors` array for per-guild failures even when HTTP 200 is returned.
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="Delete Group" method="DELETE" url="/v4/sessions/{sessionId}/groups/{groupId}" description="Removes the group without destroying its players. Returns HTTP 204." />
+
 ## SponsorBlock
 
 <ApiCard name="GetSponsorBlock" method="GET" url="/v4/sessions/{sessionId}/players/{guildId}/sponsorblock" description="Returns the current SponsorBlock state for a player.">
@@ -848,7 +907,7 @@ curl -X DELETE "http://your-server.com/v4/sessions/yourSessionId/players/yourGui
 <ApiCard name="Subscribe Lyrics" isNew method="POST / DELETE" url="/v4/sessions/{sessionId}/players/{guildId}/lyrics/subscribe" description="Subscribes or unsubscribes from real-time lyrics updates for a specific player.">
   <ApiSection title="POST - Subscribe">
     Enables sending lyrics events via the session WebSocket when the current track has available lyrics.
-    <ApiSchema name="skipTrackSource" type="boolean" description="If true, ignores the track source and tries all available lyrics providers (default: false)." />
+    <ApiSchema name="skipTrackSource" type="boolean" description="Optional query parameter on the POST request. If true, skips the track’s own lyrics provider and uses the fallback search (default: false)." />
   </ApiSection>
 
   <ApiSection title="DELETE - Unsubscribe">
@@ -942,23 +1001,34 @@ curl -X GET "http://your-server.com/v4/info" \
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response">
+Version and build values below are illustrative. Read `version.semver` for the
+server version and `node` for the runtime version. Use `git.commit` to identify
+the build when the value is available; it can be an abbreviated SHA. If a
+packaged build has no Git metadata, expect `"unknown"` and `-1` for the
+unavailable fields. `buildTime` mirrors `git.commitTime` in milliseconds; it is
+not the process start time.
+
+Development Docker builds can supply Git metadata through the
+[image build arguments](https://github.com/PerformanC/NodeLink/blob/dev/Dockerfile).
+Do not assume an older image supports the same metadata injection.
+
 ```json
 {
   "version": {
-    "semver": "3.3.0",
-    "major": 3,
-    "minor": 3,
+    "semver": "0.0.0-example",
+    "major": 0,
+    "minor": 0,
     "patch": 0,
-    "prerelease": [],
+    "prerelease": ["example"],
     "build": []
   },
   "buildTime": 1764691522000,
   "git": {
-    "branch": "v3",
-    "commit": "b2814b1",
+    "branch": "<build branch>",
+    "commit": "<build commit>",
     "commitTime": 1764691522000
   },
-  "node": "v22.12.0",
+  "node": "<runtime version>",
   "voice": {
     "name": "@performanc/voice",
     "version": "github:PerformanC/voice"
@@ -992,6 +1062,59 @@ curl -X GET "http://your-server.com/v4/info" \
 }
 ```
       </Accordion>
+      <Accordion title="Verify metadata in a Docker source build">
+Run these commands from a Git checkout that contains both `Dockerfile` and
+`docker-compose.yml`. Use them only if that checkout’s Dockerfile declares
+`GIT_COMMIT`, `GIT_BRANCH`, and `BUILD_TIME`. These build arguments do not
+change the metadata in an image you pull from a registry.
+
+**PowerShell (Windows)**
+
+```powershell
+$commit = git rev-parse HEAD
+$branch = git rev-parse --abbrev-ref HEAD
+$buildTime = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+$buildArgs = @(
+  "--build-arg", "GIT_COMMIT=$commit",
+  "--build-arg", "GIT_BRANCH=$branch",
+  "--build-arg", "BUILD_TIME=$buildTime"
+)
+docker compose build @buildArgs
+if ($LASTEXITCODE -eq 0) { docker compose up -d }
+```
+
+**Bash or Dash**
+
+```sh
+docker compose build \
+  --build-arg "GIT_COMMIT=$(git rev-parse HEAD)" \
+  --build-arg "GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD)" \
+  --build-arg "BUILD_TIME=$(date +%s)000" &&
+  docker compose up -d
+```
+
+**Fish**
+
+```fish
+set -l commit (git rev-parse HEAD)
+set -l branch (git rev-parse --abbrev-ref HEAD)
+set -l build_seconds (date +%s)
+docker compose build \
+  --build-arg "GIT_COMMIT=$commit" \
+  --build-arg "GIT_BRANCH=$branch" \
+  --build-arg "BUILD_TIME=$build_seconds"000
+and docker compose up -d
+```
+
+After startup, call `GET /v4/info` with the configured `Authorization`
+header. Compare `git.commit` with the checkout SHA (the server may shorten
+it) and check `git.branch`. A detached checkout reports `HEAD` unless you
+supply a branch name explicitly. When the runtime uses the supplied build
+arguments, `BUILD_TIME` is a Unix timestamp in milliseconds; it appears
+in both `buildTime` and `git.commitTime`, even though the example passes
+the build time, not the commit date. Metadata already embedded by the build
+takes precedence over these environment values.
+      </Accordion>
     </Accordions>
   </ApiSection>
 </ApiCard>
@@ -1023,10 +1146,6 @@ curl -X GET "http://your-server.com/v4/stats" \
     "nodelinkLoad": 0
   },
   "frameStats": null,
-  "eventLoopLagP50": 0.12,
-  "eventLoopLagP95": 0.48,
-  "eventLoopLagP99": 1.02,
-  "stuckRecoveries": 0,
   "detailedStats": {
     "api": {
       "requests": {
@@ -1037,8 +1156,8 @@ curl -X GET "http://your-server.com/v4/stats" \
       "errors": {}
     },
     "sources": {
-      "youtube": 15,
-      "spotify": 8
+      "youtube": { "success": 15, "failure": 2 },
+      "spotify": { "success": 8, "failure": 0 }
     },
     "playback": {
       "events": {
@@ -1052,11 +1171,26 @@ curl -X GET "http://your-server.com/v4/stats" \
       </Accordion>
     </Accordions>
   </ApiSection>
-  <ApiSection title="New Fields">
-    <ApiSchema name="eventLoopLagP50" type="number?" description="Event loop lag p50 percentile in milliseconds (optional, per-worker)." />
-    <ApiSchema name="eventLoopLagP95" type="number?" description="Event loop lag p95 percentile in milliseconds (optional, per-worker)." />
-    <ApiSchema name="eventLoopLagP99" type="number?" description="Event loop lag p99 percentile in milliseconds (optional, per-worker)." />
-    <ApiSchema name="stuckRecoveries" type="number?" description="Number of stuck-track recovery attempts during the last stats interval (optional)." />
+  <ApiSection title="Reading the Snapshot">
+
+- `memory.used` is V8 heap in use, and `memory.allocated` is total V8 heap,
+  both in bytes. In cluster mode these include the primary process and
+  playback-worker reports. Neither measures process RSS or total container memory.
+- `cpu.systemLoad` is the OS one-minute load average, not CPU utilization.
+  It can exceed 1 and is reported as 0 on Windows.
+  `cpu.nodelinkLoad` normalizes the reported NodeLink CPU load by the number
+  of logical cores. The stable implementation that sums only playback-worker
+  CPU reports returns 0 in standalone mode even when NodeLink is busy.
+  Development builds with primary-process sampling also include that sample.
+- `frameStats` is `null` when there are no registered players. Its `deficit`
+  is `max(0, expected - sent)` in this snapshot, not a separate send-error
+  counter. `nulled` is populated from the reported voice packet-loss count.
+- `detailedStats` is the REST-only detail in this snapshot. Per-source
+  counters are objects with `success` and `failure`.
+
+For event-loop p50/p95/p99 and stuck-track recovery counts, use
+[GetWorkers](#getworkers), not top-level fields on this endpoint.
+
   </ApiSection>
 </ApiCard>
 
@@ -1073,11 +1207,29 @@ curl -X GET "http://your-server.com/v4/metrics" \
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="GetWorkers" method="GET" url="/v4/workers" description="Returns worker metrics when cluster mode is enabled.">
+<ApiCard name="GetVersion" method="GET" url="/version" description="Returns the plain text version of NodeLink. Note: This endpoint is at /version (not /v4/version) for Lavalink client compatibility.">
+  <ApiSection title="Example Request">
+```bash
+curl -X GET "http://your-server.com/version" \
+     -H "Authorization: yourPassword"
+```
+  </ApiSection>
+  <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Response (Plain Text)">
+The response body is the running NodeLink version, with no JSON wrapper. Read it from the request above rather than assuming a particular release.
+      </Accordion>
+    </Accordions>
+  </ApiSection>
+</ApiCard>
+
+## Cluster & Management
+
+<ApiCard name="GetWorkers" method="GET" url="/v4/workers" description="Returns connected playback workers and their latest reported stats, or an empty array without cluster management.">
   <ApiSection title="Example Request">
 ```bash
 curl -X GET "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword"
+     -H "Authorization: <your NodeLink password>"
 ```
   </ApiSection>
   <ApiSection title="Response">
@@ -1090,8 +1242,12 @@ curl -X GET "http://your-server.com/v4/workers" \
     "clusterId": 1,
     "pid": 24560,
     "stats": {
-      "players": 0,
-      "playingPlayers": 0
+      "players": 2,
+      "playingPlayers": 1,
+      "eventLoopLag": 12,
+      "eventLoopLagP95": 35,
+      "eventLoopLagP99": 75,
+      "stuckRecoveries": 4
     },
     "health": true,
     "uptime": 120
@@ -1101,26 +1257,46 @@ curl -X GET "http://your-server.com/v4/workers" \
       </Accordion>
     </Accordions>
   </ApiSection>
+  <ApiSection title="Worker Diagnostics">
+    <ApiSchema name="stats.eventLoopLag" type="number?" description="Per-worker p50 event-loop lag, in milliseconds." />
+    <ApiSchema name="stats.eventLoopLagP95" type="number?" description="Per-worker p95 event-loop lag, in milliseconds." />
+    <ApiSchema name="stats.eventLoopLagP99" type="number?" description="Per-worker p99 event-loop lag, in milliseconds." />
+    <ApiSchema name="stats.stuckRecoveries" type="number?" description="Stuck-track recovery counts collected from this worker's players since the previous sample." />
+
+The diagnostics can be absent before the worker has reported a sample. Track
+the PID when comparing runs. The lag histogram accumulates samples within the
+worker process and is not reset at each report. Averaging worker p99s does not
+produce a global p99. For the Prometheus median gauge and the heap/RSS
+distinction, see the [Prometheus guide](/docs/advanced/prometheus).
+
+  </ApiSection>
 </ApiCard>
 
-<ApiCard name="PatchWorker" method="PATCH" url="/v4/workers" description="Terminates a worker process by id, clusterId, or pid.">
+<ApiCard name="PatchWorker" method="PATCH" url="/v4/workers" description="Terminates a worker process by id, clusterId, or pid. This requires cluster mode and an enabled PATCH endpoint.">
   <ApiSection title="Body">
     <ApiSchema name="code" type="string" required description="Patch code configured in cluster.endpoint.code." />
     <ApiSchema name="id" type="number" description="Worker unique id returned by GET /v4/workers." />
     <ApiSchema name="clusterId" type="number" description="Cluster worker id." />
     <ApiSchema name="pid" type="number" description="Worker process id." />
+    Send one selector from GetWorkers. Prefer the public `id` if you already
+    have it from that response.
+  </ApiSection>
+  <ApiSection title="Access">
+    PATCH accepts only loopback connections in the default configuration.
+    Keep this admin operation private. Use your server's configured
+    `cluster.endpoint.code` and treat it as a secret.
   </ApiSection>
   <ApiSection title="Example Request">
 ```bash
-curl -X PATCH "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword" \
+curl -X PATCH "http://127.0.0.1:3000/v4/workers" \
+     -H "Authorization: <your NodeLink password>" \
      -H "Content-Type: application/json" \
-     -d '{"code": "CAPYBARA", "id": 1}'
+     -d '{"code": "<your configured workers patch code>", "id": 1}'
 ```
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
-      <Accordion title="Success">
+      <Accordion title="Success (200)">
 ```json
 {
   "killed": true,
@@ -1134,80 +1310,33 @@ curl -X PATCH "http://your-server.com/v4/workers" \
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="GetVersion" method="GET" url="/version" description="Returns the plain text version of NodeLink. Note: This endpoint is at /version (not /v4/version) for Lavalink client compatibility.">
-  <ApiSection title="Example Request">
-```bash
-curl -X GET "http://your-server.com/version"
-```
-  </ApiSection>
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Example Response (Plain Text)">
-```text
-3.5.0
-```
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-## Cluster & Management
-
-<ApiCard name="GetWorkers" isNew method="GET" url="/v4/workers" description="Returns detailed metrics and status for all active cluster workers.">
-  <ApiSection title="Example Request">
-```bash
-curl -X GET "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword"
-```
-  </ApiSection>
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Example Response">
-```json
-[
-  {
-    "id": 1,
-    "clusterId": 1,
-    "pid": 24560,
-    "stats": {
-      "players": 12,
-      "playingPlayers": 8
-    },
-    "health": true,
-    "uptime": 1200
-  }
-]
-```
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-<ApiCard name="Terminate Worker" isNew method="PATCH" url="/v4/workers" description="Forcefully terminates a worker process. Useful for recycling leaked processes or manual scaling.">
-  <ApiSection title="Body Parameters">
-    <ApiSchema name="code" type="string" required description="Security code configured in cluster.endpoint.code." />
-    <ApiSchema name="id" type="number" description="Internal worker ID." />
-    <ApiSchema name="clusterId" type="number" description="Cluster-specific worker ID." />
-    <ApiSchema name="pid" type="number" description="System Process ID." />
-  </ApiSection>
-  <ApiSection title="Example Request">
-```bash
-curl -X PATCH "http://your-server.com/v4/workers" \
-     -H "Authorization: yourPassword" \
-     -H "Content-Type: application/json" \
-     -d '{"code": "ADMIN_PATCH_CODE", "pid": 24560}'
-```
-  </ApiSection>
-</ApiCard>
-
 ## YouTube Source Configuration
 
-<ApiCard name="Update Config" isNew method="PATCH" url="/v4/youtube/config" description="Updates the YouTube configuration (RefreshToken or VisitorData) in real-time without restarting the server.">
-  <ApiSection title="Body Parameters">
-    <ApiSchema name="refreshToken" type="string" description="New Google OAuth refresh token." />
-    <ApiSchema name="visitorData" type="string" description="Updated Visitor Data for poToken attestation." />
+Use these endpoints only on a trusted administrative connection over localhost
+or HTTPS. Keep real credentials out of URLs, command history, and shared logs.
+POST avoids putting the refresh token in the URL, but it does not prevent
+request-body logging. Before sending real credentials, verify that NodeLink
+and any proxy or client on the path do not record sensitive fields. Treat the
+returned access token as a secret too.
+
+<ApiCard name="Update Config" isNew method="PATCH" url="/v4/youtube/config" description="Updates the running YouTube source without restarting NodeLink.">
+  <ApiSection title="Body">
+    <ApiSchema name="refreshToken" type="string" description="New Refresh Token from Google OAuth." />
+    <ApiSchema name="visitorData" type="string" description="Visitor Data (poToken context)." />
   </ApiSection>
+
+  <ApiSection title="Example Request">
+```bash
+curl -X PATCH "http://127.0.0.1:3000/v4/youtube/config" \
+     -H "Authorization: <your NodeLink password>" \
+     -H "Content-Type: application/json" \
+     -d '{"refreshToken":"<your YouTube refresh token>","visitorData":"<your visitor data>"}'
+```
+  </ApiSection>
+
   <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Success (200)">
 ```json
 {
   "message": "YouTube configuration updated successfully.",
@@ -1215,27 +1344,129 @@ curl -X PATCH "http://your-server.com/v4/workers" \
   "fieldsUpdated": ["refreshToken", "visitorData"]
 }
 ```
+      </Accordion>
+      <Accordion title="Error (403)">
+```json
+{
+  "timestamp": 1733612345678,
+  "status": 403,
+  "error": "Forbidden",
+  "message": "Token validation failed...",
+  "path": "/v4/youtube/config"
+}
+```
+      </Accordion>
+    </Accordions>
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="OAuth" isNew method="POST" url="/v4/youtube/oauth" description="Exchange a Refresh Token for a valid Access Token.">
-  <ApiSection title="Body Parameters">
+<ApiCard name="Get Config" isNew method="GET" url="/v4/youtube/config" description="Checks the current configuration state and optionally validates the token.">
+  <ApiSection title="Query Parameters">
+    <ApiSchema name="validate" type="boolean" description="If true, performs a real-time validation check with Google." />
+  </ApiSection>
+
+  <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Standard Response">
+```json
+{
+  "refreshToken": "<masked refresh token>",
+  "visitorData": "<your visitor data>[hidden]",
+  "isConfigured": true,
+  "isValid": null
+}
+```
+      </Accordion>
+      <Accordion title="With Validation">
+```json
+{
+  "refreshToken": "<masked refresh token>",
+  "visitorData": null,
+  "isConfigured": true,
+  "isValid": true
+}
+```
+      </Accordion>
+    </Accordions>
+  </ApiSection>
+</ApiCard>
+
+<ApiCard name="OAuth" isNew method="POST / GET" url="/v4/youtube/oauth" description="Exchanges a YouTube refresh token for an access token.">
+  <ApiSection title="Body (POST)">
     <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
+  </ApiSection>
+
+  <ApiSection title="Query Parameters (GET, for compatibility)">
+    <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
+  </ApiSection>
+
+  <ApiSection title="Example Request (POST)">
+```bash
+curl -X POST "http://127.0.0.1:3000/v4/youtube/oauth" \
+     -H "Authorization: <your NodeLink password>" \
+     -H "Content-Type: application/json" \
+     -d '{"refreshToken": "<your YouTube refresh token>"}'
+```
+  </ApiSection>
+
+  <ApiSection title="Response">
+    <Accordions>
+      <Accordion title="Success (200)">
+```json
+{
+  "access_token": "<access token>",
+  "expires_in": 3599,
+  "scope": "https://www.googleapis.com/auth/youtube",
+  "token_type": "Bearer"
+}
+```
+      </Accordion>
+    </Accordions>
   </ApiSection>
 </ApiCard>
 
 <ApiCard name="LoadLyrics" method="GET" url="/v4/loadlyrics" description="Loads synchronized or plain text lyrics for a track from various sources.">
   <ApiSection title="Example Request">
+    Set `NODELINK_URL` to the server’s base URL, `NODELINK_PASSWORD` to its
+    password, and `ENCODED_TRACK` to an encoded track from LoadTracks.
 ```bash
-curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQXN0bGV5..." \
-     -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/loadlyrics" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "lang=en"
 ```
   </ApiSection>
   <ApiSection title="Query Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="Base64 encoded track string" />
-    <ApiSchema name="lang" type="string" description="Language code for lyrics (e.g., 'en', 'es', 'pt')" />
+    <ApiSchema name="lang" type="string" description="Requested language, if supported by the selected provider. For example: en, es, or pt." />
+  </ApiSection>
+  <ApiSection title="Development Builds">
+    <ApiSchema name="source" type="string" description="Request a loaded lyrics provider by name, for example lrclib. There is no fallback when a provider is requested explicitly." />
+    <ApiSchema name="type" type="string" description="Use lyrics for normal lookup, or captions (alias: onlyCaptions) to try only the track’s source. An explicit source takes precedence over type." />
+
+    For example, add `--data-urlencode "source=lrclib"` to the request
+    above to select LRCLIB, or `--data-urlencode "type=captions"` to request
+    only the track source for YouTube subtitles. These query options are not
+    implemented in the stable build covered by this reference.
   </ApiSection>
   <ApiSection title="Response">
+    Read `loadType` even on HTTP `200`. `lyrics` contains the result;
+    `empty` means nothing matched; `error` includes `data.message` and
+    `data.severity`. For example, development builds return the `error`
+    envelope if the explicitly requested provider is not loaded. A missing
+    `encodedTrack` returns HTTP `400` instead.
+
+    Line times and durations are in milliseconds; `duration: 0` can mean
+    no duration was supplied. `data.provider` describes the selected lyrics
+    provider when present; it need not match the track’s audio source.
+    Development builds can also include `data.kind` and `data.timing`.
+    Treat `timing.granularity` as a coverage hint; check the actual timings
+    before highlighting words.
+
+    On builds with [LRCLIB Word Sync](/docs/config#lrclib-word-sync), a result
+    can additionally carry `data.lyricsfile` as optional raw YAML. That field
+    is separate from `lines[].words` and does not make `synced` true if the
+    provider supplied no timed lines.
     <Accordions>
       <Accordion title="Synced Lyrics">
 ```json
@@ -1243,15 +1474,14 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": true,
-    "lang": "en",
     "lines": [
       {
-        "text": "♪ We're no strangers to love ♪",
+        "text": "One sample line",
         "time": 18640,
         "duration": 3240
       },
       {
-        "text": "♪ You know the rules and so do I ♪",
+        "text": "A second sample line",
         "time": 22640,
         "duration": 4320
       }
@@ -1266,23 +1496,23 @@ curl -X GET "http://your-server.com/v4/loadlyrics?encodedTrack=QAAAjQIAJVJpY2sgQ
   "loadType": "lyrics",
   "data": {
     "synced": false,
-    "lang": "en",
-    "source": "genius",
+    "name": "original",
+    "provider": "genius",
     "lines": [
       {
-        "text": "We're no strangers to love",
-        "time": null,
-        "duration": null
+        "text": "One sample line",
+        "time": 0,
+        "duration": 0
       },
       {
-        "text": "You know the rules and so do I",
-        "time": null,
-        "duration": null
+        "text": "A second sample line",
+        "time": 0,
+        "duration": 0
       },
       {
-        "text": "A full commitment's what I'm thinking of",
-        "time": null,
-        "duration": null
+        "text": "A final sample line",
+        "time": 0,
+        "duration": 0
       }
     ]
   }
@@ -1410,21 +1640,35 @@ curl -X GET "http://your-server.com/v4/meaning?encodedTrack=QAAAAAMARFJpY2sgQXN0
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Directly streams the track audio (if enabled).">
+<ApiCard name="TrackStream" method="GET" url="/v4/trackstream" description="Resolves a provider stream URL and returns JSON metadata.">
+  <ApiSection title="Configuration">
+    Enable `api.enableTrackStreamEndpoint` in `config.ts`. This endpoint returns
+    JSON, not an audio body or a redirect. Available fields depend on the
+    provider and resolver. Use [LoadStream](#loadstream) to receive audio bytes
+    from NodeLink itself. The `url`, when present, is supplied by the provider
+    and may expire. Treat it as sensitive and do not log or share it. To list
+    normalized formats without receiving a provider URL, use
+    [LoadStream format discovery](#loadstream) on a build that supports it.
+  </ApiSection>
   <ApiSection title="Query Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="The base64 encoded track." />
     <ApiSchema name="itag" type="number" description="Target specific YouTube itag." />
   </ApiSection>
   <ApiSection title="Example Request">
+    Set `NODELINK_URL` to your server’s base URL, `NODELINK_PASSWORD` to its
+    password, and `ENCODED_TRACK` to an encoded track from LoadTracks. Omit
+    `itag` unless you want a provider-specific format.
 
 ```bash
-curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&itag=251" \
-          -H "Authorization: yourPassword"
+curl --fail --get "$NODELINK_URL/v4/trackstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "itag=251"
 ```
   </ApiSection>
   <ApiSection title="Response">
     <Accordions>
-      <Accordion title="Example Response">
+      <Accordion title="Example Response (YouTube)">
 ```json
 {
   "url": "https://[CENSORED].googlevideo.com/videoplayback?expire=[CENSORED]&ei=[CENSORED]&ip=[CENSORED]&id=[CENSORED]&itag=251&source=youtube&requiressl=yes...",
@@ -1464,29 +1708,33 @@ curl -X GET "http://your-server.com/v4/trackstream?encodedTrack=QAAAAAMAM0hvdyB0
   </ApiSection>
 </ApiCard>
 
-<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Streams raw PCM audio for a track (if enabled).">
+<ApiCard name="LoadStream" isNew method="GET / POST" url="/v4/loadstream" description="Returns audio bytes in the HTTP response without a Discord voice connection.">
   <ApiSection title="Configuration">
-    Requires `enableLoadStreamEndpoint: true` in `config.ts`.
+    Enable `api.enableLoadStreamEndpoint` in `config.ts`. Use query parameters
+    with GET or a JSON object with POST. The examples use the same environment
+    variables as [TrackStream](#trackstream).
   </ApiSection>
   <ApiSection title="Query / Body Parameters">
     <ApiSchema name="encodedTrack" type="string" required description="Base64 encoded track string." />
     <ApiSchema name="volume" type="number" description="Volume 0 to 1000 (default: 100)." />
     <ApiSchema name="position" type="number" description="Start position in milliseconds." />
-    <ApiSchema name="t" type="number" description="Alias of position (milliseconds)." />
-    <ApiSchema name="filters" type="object | string" description="JSON filters object (query can be JSON string)." />
+    <ApiSchema name="t" type="number" description="GET query alias of position (milliseconds)." />
+    <ApiSchema name="filters" type="object | string" description="Playback filters. URL-encode a JSON object in the GET query. Use a JSON object in the POST body." />
   </ApiSection>
-  <ApiSection title="Example Request (GET)">
+  <ApiSection title="Stable PCM Example (GET)">
 
 ```bash
-curl -X GET "http://your-server.com/v4/loadstream?encodedTrack=QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA&position=30000" \
-     -H "Authorization: yourPassword" \
-     --output track.pcm
+curl --fail --get "$NODELINK_URL/v4/loadstream" \
+  --header "Authorization: $NODELINK_PASSWORD" \
+  --data-urlencode "encodedTrack=$ENCODED_TRACK" \
+  --data-urlencode "position=0" \
+  --output track.pcm
 ```
   </ApiSection>
-  <ApiSection title="Example Request (POST)">
+  <ApiSection title="Stable PCM Example (POST)">
 
 ```bash
-curl -X POST "http://your-server.com/v4/loadstream" \
+curl --fail -X POST "http://your-server.com/v4/loadstream" \
      -H "Authorization: yourPassword" \
      -H "Content-Type: application/json" \
      -d '{"encodedTrack":"QAAAAAMAM0hvdyB0byBBZGQgQ2hhcHRlcnMgdG8gWW91ciBWaWRlb3MgVXNpbmcgVGltZXN0YW1wcwAQWW91VHViZSBDcmVhdG9ycwAAAAAAATSYAAtiMUZvX01fdGo2dwABACtodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWIxRm9fTV90ajZ3AQA2aHR0cHM6Ly9pLnl0aW1nLmNvbS92aV93ZWJwL2IxRm9fTV90ajZ3L3NkZGVmYXVsdC53ZWJwAAAHeW91dHViZQAAAAAAAAAA","volume":120,"filters":{"equalizer":[{"band":0,"gain":0.2}]}}' \
@@ -1496,9 +1744,51 @@ curl -X POST "http://your-server.com/v4/loadstream" \
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Audio Stream">
-        Returns a raw PCM stream with `Content-Type: audio/l16;rate=48000;channels=2`.
+        The stable endpoint returns headerless, signed 16-bit little-endian
+        PCM at 48 kHz, with two channels. NodeLink labels the response
+        `audio/l16;rate=48000;channels=2`; when importing the file manually,
+        select little-endian PCM explicitly.
+
+```bash
+ffplay -f s16le -ar 48000 -ch_layout stereo track.pcm
+```
       </Accordion>
     </Accordions>
+  </ApiSection>
+  <ApiSection title="Development Builds">
+    Use the same `format` in the GET query or POST body whenever you need the
+    same audio representation. The stable endpoint in this reference does
+    not select a different format when you pass this parameter.
+
+| Value | Response |
+| --- | --- |
+| `raw` | Headerless PCM, using the same layout as the stable endpoint. |
+| `wav` | WAV with a RIFF header and 48 kHz stereo PCM. |
+| `passthrough` | Source audio bytes without PCM conversion. `original` and `source` are aliases. Use the returned `Content-Type`; do not assume the response is PCM. |
+| `formats` | JSON with normalized format entries, not audio. It can report source, protocol, selected itag, and range hints. It does not return the provider URL like TrackStream. |
+
+    With no `format`, development builds use raw PCM unless
+    `playback.disablePlayers` is enabled, in which case they use passthrough.
+    To request format discovery, use `format=formats`, `formats=true` or
+    `listFormats=true` in the GET query. In a JSON POST body, set
+    `"format": "formats"` or `"listFormats": true`. Optional `itag` selects
+    a provider format for discovery or passthrough where the provider
+    supports it.
+
+    HEAD can inspect the headers without downloading the body. For finite
+    raw PCM and WAV, supported byte ranges address the complete
+    representation, including the WAV header, and take precedence over
+    `position`. A satisfiable partial range returns `206`; an unsatisfiable
+    range can return `416` with `Content-Range`. A request for `bytes=0-`
+    can return a full `200` stream. Live streams and source passthrough
+    do not necessarily have the same range behavior.
+  </ApiSection>
+  <ApiSection title="Troubleshooting">
+    Check the status and `Content-Type` before sending the body to a decoder.
+    Both streaming endpoints require authentication (`401` without it) and
+    return `404` when their respective feature flags are disabled. A missing
+    `encodedTrack` returns `400`. Development LoadStream also returns `400`
+    for an unsupported output format.
   </ApiSection>
 </ApiCard>
 
@@ -1568,7 +1858,9 @@ curl -X POST "http://your-server.com/v4/sessions/yourSessionId/players/yourGuild
   <ApiSection title="Response (201 Created)">
     <Accordions>
       <Accordion title="Example Response">
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
     "id": "835e8475f0a53815",
     "track": {
@@ -1595,7 +1887,9 @@ curl -X GET "http://your-server.com/v4/sessions/yourSessionId/players/yourGuildI
   <ApiSection title="Response">
     <Accordions>
       <Accordion title="Example Response">
-```json
+*Response excerpt: ellipses indicate omitted fields.*
+
+```text
 {
     "mixes": [
         {
@@ -1859,124 +2153,5 @@ These filters are unique to NodeLink, built from scratch with custom DSP impleme
   <ApiSection title="Parameters">
     <ApiSchema name="depth" type="number" description="Effect depth (0.0 to 1.0)" />
     <ApiSchema name="rate" type="number" description="Modulation rate in Hz" />
-  </ApiSection>
-</ApiCard>
-
-## YouTube Source Configuration
-
-<ApiCard name="Update Config" isNew method="PATCH" url="/v4/youtube/config" description="Updates the YouTube configuration (RefreshToken or VisitorData) in real-time.">
-  <ApiSection title="Body">
-    <ApiSchema name="refreshToken" type="string" description="New Refresh Token from Google OAuth." />
-    <ApiSchema name="visitorData" type="string" description="Visitor Data (poToken context)." />
-  </ApiSection>
-
-  <ApiSection title="Example Request">
-```bash
-curl -X PATCH "http://your-server.com/v4/youtube/config" \
-     -H "Authorization: yourPassword" \
-     -H "Content-Type: application/json" \
-     -d '{"refreshToken":"1//0gN...","visitorData":"Cgt..."}'
-```
-  </ApiSection>
-
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Success (200)">
-```json
-{
-  "message": "YouTube configuration updated successfully.",
-  "workersUpdated": 4,
-  "fieldsUpdated": ["refreshToken", "visitorData"]
-}
-```
-      </Accordion>
-      <Accordion title="Error (403)">
-```json
-{
-  "timestamp": 1733612345678,
-  "status": 403,
-  "error": "Forbidden",
-  "message": "Token validation failed...",
-  "path": "/v4/youtube/config"
-}
-```
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-<ApiCard name="Get Config" isNew method="GET" url="/v4/youtube/config" description="Checks the current configuration state and optionally validates the token.">
-  <ApiSection title="Query Parameters">
-    <ApiSchema name="validate" type="boolean" description="If true, performs a real-time validation check with Google." />
-  </ApiSection>
-
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Standard Response">
-```json
-{
-  "refreshToken": "1//0h_Y...[hidden]",
-  "visitorData": "Cgt...[hidden]",
-  "isConfigured": true,
-  "isValid": null
-}
-```
-      </Accordion>
-      <Accordion title="With Validation">
-```json
-{
-  "refreshToken": "1//0h_Y...[hidden]",
-  "visitorData": null,
-  "isConfigured": true,
-  "isValid": true
-}
-```
-      </Accordion>
-    </Accordions>
-  </ApiSection>
-</ApiCard>
-
-<ApiCard name="OAuth" isNew method="POST / GET" url="/v4/youtube/oauth" description="Exchange a Refresh Token for an Access Token. Useful for debugging or external use.">
-  <ApiSection title="Methods Supported">
-    <ApiSchema name="refreshToken" type="string" required description="Required for POST via body, or GET via query parameter." />
-  </ApiSection>
-  
-  <ApiSection title="Body (POST)">
-    <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
-  </ApiSection>
-
-  <ApiSection title="Query Parameters (GET)">
-    <ApiSchema name="refreshToken" type="string" required description="The refresh token to exchange." />
-  </ApiSection>
-
-  <ApiSection title="Example Request (POST)">
-```bash
-curl -X POST "http://your-server.com/v4/youtube/oauth" \
-     -H "Authorization: yourPassword" \
-     -H "Content-Type: application/json" \
-     -d '{"refreshToken": "..."}'
-```
-  </ApiSection>
-
-  <ApiSection title="Example Request (GET)">
-```bash
-curl -X GET "http://your-server.com/v4/youtube/oauth?refreshToken=..." \
-     -H "Authorization: yourPassword"
-```
-  </ApiSection>
-
-  <ApiSection title="Response">
-    <Accordions>
-      <Accordion title="Success (200)">
-```json
-{
-  "access_token": "ya29.a0...",
-  "expires_in": 3599,
-  "scope": "https://www.googleapis.com/auth/youtube",
-  "token_type": "Bearer"
-}
-```
-      </Accordion>
-    </Accordions>
   </ApiSection>
 </ApiCard>

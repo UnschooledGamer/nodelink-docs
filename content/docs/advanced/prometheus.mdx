@@ -17,7 +17,7 @@ NodeLink exposes Prometheus metrics out of the box. No plugins, no extra setup, 
 Production metrics that matter:
 
 <Cards>
-  <Card title="Audio Quality" description="Frame delivery rates, nulled frames, deficit tracking" />
+  <Card title="Audio Quality" description="Reported frame totals, nulled frames, deficit tracking" />
   <Card title="Memory Breakdown" description="RSS, heap usage, external buffers, V8 spaces" />
   <Card title="Runtime Health" description="Event loop lag, GC pauses, CPU load" />
   <Card title="System Resources" description="File descriptors, active handles, API traffic" />
@@ -25,14 +25,12 @@ Production metrics that matter:
 
 ## Quick setup
 
-<Callout type="warn" title="⚠️ Optional Dependency Required">
-Prometheus metrics require the `prom-client` package to be installed:
-
-```bash
-npm install prom-client
-```
-
-Without this package, NodeLink will throw an error if metrics are enabled in your configuration. You can disable metrics by setting `metrics.enabled: false` in your config file.
+<Callout type="info" title="Metrics dependencies vary by build">
+Use the metrics implementation shipped with your selected build. If its
+`package.json` lists `prom-client`, a standard installation already includes
+it. Restore the build's declared dependencies if a custom installation
+omitted it. Builds with NodeLink's built-in metrics registry do not need
+`prom-client`; enable metrics and scrape `/v4/metrics` directly.
 </Callout>
 
 <Steps>
@@ -41,17 +39,15 @@ Without this package, NodeLink will throw an error if metrics are enabled in you
 
 ### Configure metrics
 
-Metrics are enabled by default. Set your authorization in config.ts:
+Check the `config.default.ts` shipped with your release for the metrics defaults. Make your changes in `config.ts`. If it has a root `metrics` block, edit that block as shown below: the compatibility loader migrates it to `api.metrics`, so editing only the nested block can be overridden. If your release ships only `api.metrics`, edit that block instead.
 
 ```js
 export default {
-  options: {
-    metrics: {
-      enabled: true,
-      authorization: {
-        type: 'Bearer',
-        password: 'your_secret_here'
-      }
+  metrics: {
+    enabled: true,
+    authorization: {
+      type: 'Bearer',
+      password: 'your_secret_here'
     }
   }
 }
@@ -69,17 +65,17 @@ If you leave the password empty, NodeLink uses your server password instead.
 
 ```bash
 curl -H "Authorization: Bearer your_secret_here" \
-  http://localhost:2333/v4/metrics
+  http://localhost:3000/v4/metrics
 ```
 
 You should see:
 ```
-# HELP nodelink_playing_players Number of active audio players
+# HELP nodelink_playing_players Number of currently playing audio players
 # TYPE nodelink_playing_players gauge
 nodelink_playing_players 5
 
 # HELP nodelink_frames_sent Audio frames sent to Discord
-# TYPE nodelink_frames_sent counter
+# TYPE nodelink_frames_sent gauge
 nodelink_frames_sent 150234
 ```
 
@@ -96,8 +92,8 @@ scrape_configs:
   - job_name: 'nodelink'
     scrape_interval: 15s
     static_configs:
-      - targets: ['localhost:2333']
-    metrics_path: '/metrics'
+      - targets: ['localhost:3000']
+    metrics_path: '/v4/metrics'
     authorization:
       type: Bearer
       credentials: 'your_secret_here'
@@ -120,7 +116,11 @@ We built a complete dashboard template for quick deployment.
 
 ### What's included
 
-Real-time audio health with active players, frame rates, and CPU load. Memory anatomy showing RSS vs heap vs external buffers. V8 heap space breakdown for new, old, code, and large objects. Event loop lag percentiles and GC pause heatmap. Frame delivery comparison and quality loss tracking.
+Real-time audio health with active players, frame rates, and CPU load. Process memory panels show RSS, heap, and external buffers; worker memory panels show V8 heap only. V8 heap space breakdown for new, old, code, and large objects. Exporter event loop lag percentiles and a GC pause heatmap. Comparison of reported sent and expected frames, and tracking of nulled frames and deficit.
+
+The worker panels match healthy workers by scrape target (`job` and
+`instance`) as well as worker ID and PID. Keep a unique target identity if
+you relabel targets: two containers can report the same ID and PID.
 
 ### Import to Grafana
 
@@ -527,7 +527,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
           "refId": "A"
         }
       ],
-      "title": "\ud83d\udc0c Loop Lag P99",
+      "title": "\ud83d\udc0c Exporter Event Loop Lag P99",
       "type": "gauge"
     },
     {
@@ -678,7 +678,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
           "custom": {
             "axisCenteredZero": false,
             "axisColorMode": "text",
-            "axisLabel": "Frames/sec",
+            "axisLabel": "Reported frames",
             "axisPlacement": "auto",
             "barAlignment": 0,
             "drawStyle": "line",
@@ -743,7 +743,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "rate(nodelink_frames_sent{job=~\"$job\"}[$__rate_interval])",
+          "expr": "nodelink_frames_sent{job=~\"$job\"}",
           "legendFormat": "\ud83d\udce4 Sent",
           "refId": "A"
         },
@@ -752,12 +752,12 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "rate(nodelink_frames_expected{job=~\"$job\"}[$__rate_interval])",
+          "expr": "nodelink_frames_expected{job=~\"$job\"}",
           "legendFormat": "\ud83c\udfaf Expected",
           "refId": "B"
         }
       ],
-      "title": "\ud83c\udf0a Audio Frame Flow Rate",
+      "title": "\ud83c\udf0a Sent and Expected Frames",
       "type": "timeseries"
     },
     {
@@ -841,7 +841,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "rate(nodelink_frames_nulled{job=~\"$job\"}[$__rate_interval])",
+          "expr": "nodelink_frames_nulled{job=~\"$job\"}",
           "legendFormat": "\ud83d\udeab Nulled (Empty)",
           "refId": "A"
         },
@@ -1219,8 +1219,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_players{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} (PID {{worker_pid}})",
+          "expr": "nodelink_worker_players{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} (PID {{worker_pid}})",
           "refId": "A"
         }
       ],
@@ -1309,8 +1309,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "(nodelink_worker_cpu_load{job=~\"$job\"} * 100) * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} CPU",
+          "expr": "(nodelink_worker_cpu_load{job=~\"$job\"} * 100) and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} CPU",
           "refId": "A"
         }
       ],
@@ -1394,8 +1394,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_memory_used_bytes{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} Used",
+          "expr": "nodelink_worker_memory_used_bytes{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} Heap Used",
           "refId": "A"
         },
         {
@@ -1403,12 +1403,12 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_memory_allocated_bytes{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}} Allocated",
+          "expr": "nodelink_worker_memory_allocated_bytes{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}} Heap Allocated",
           "refId": "B"
         }
       ],
-      "title": "\ud83d\udcbe Worker Memory Usage",
+      "title": "\ud83d\udcbe Worker V8 Heap",
       "type": "timeseries"
     },
     {
@@ -1481,7 +1481,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "uid": "$datasource"
           },
           "expr": "nodelink_worker_health{job=~\"$job\"} == 1",
-          "legendFormat": "Worker {{worker_id}}",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}}",
           "refId": "A"
         }
       ],
@@ -1564,8 +1564,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_uptime_seconds{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
-          "legendFormat": "Worker {{worker_id}}",
+          "expr": "nodelink_worker_uptime_seconds{job=~\"$job\"} and on(job, instance, worker_id, worker_pid) (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "legendFormat": "{{job}} / {{instance}} · Worker {{worker_id}}",
           "refId": "A"
         }
       ],
@@ -2528,7 +2528,7 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
           "refId": "D"
         }
       ],
-      "title": "\ud83d\udc0c Event Loop Lag (Percentiles)",
+      "title": "\ud83d\udc0c Exporter Event Loop Lag (Percentiles)",
       "type": "timeseries"
     },
     {
@@ -4694,7 +4694,8 @@ Real-time audio health with active players, frame rates, and CPU load. Memory an
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "nodelink_worker_players{job=~\"$job\"} * on(worker_id, worker_pid) group_left() (nodelink_worker_health{job=~\"$job\"} == 1)",
+          "expr": "nodelink_total_workers{job=~\"$job\"}",
+          "legendFormat": "{{job}} / {{instance}}",
           "refId": "A"
         }
       ],
@@ -4870,13 +4871,41 @@ Number of players per worker.
 Number of playing players per worker.
 
 **`nodelink_worker_memory_used_bytes`**  
-Worker memory used in bytes.
+V8 heap used by the worker in bytes (`heapUsed`), not process RSS.
 
 **`nodelink_worker_memory_allocated_bytes`**  
-Worker memory allocated in bytes.
+V8 heap allocated for the worker in bytes (`heapTotal`), not process RSS.
 
 **`nodelink_worker_cpu_load`**  
 Worker CPU load.
+
+**`nodelink_worker_event_loop_lag_ms`**
+
+Worker event loop lag p50 in milliseconds, reported in the worker heartbeat.
+This is not a worker p99 metric.
+
+**`nodejs_eventloop_lag_p99_seconds`**
+
+Event loop lag p99 in seconds for the Node.js process exporting the metrics.
+Use it to monitor the exporter process, not to infer per-worker p99.
+
+### Source-worker runtime metrics (development builds)
+
+Builds with source-runtime metrics expose these series once a connected
+source worker reports a snapshot:
+
+- `nodelink_source_runtime_event_loop_delay_seconds{quantile="0.99"}`: p99
+  event loop delay for one source worker, in seconds. The worker resets its
+  histogram after each snapshot; it normally reports every two seconds.
+- `nodelink_source_runtime_memory_bytes{kind="rss"}`: resident memory in bytes
+  for the source-worker process, not combined playback-worker RSS.
+
+Do not compare source-worker p99 directly with the playback-worker p50 gauge
+or treat it as a whole-benchmark percentile. The exporter's own p99
+histogram resets when metrics are collected, so extra scrapes can change
+its measurement window.
+
+### Other worker metrics
 
 **`nodelink_worker_command_queue_length`**  
 Worker command queue length.
@@ -4970,13 +4999,13 @@ HTTP request duration in milliseconds.
 | Metric | Type | Description |
 |--------|------|-------------|
 | `nodelink_playing_players` | Gauge | Active players streaming audio |
-| `nodelink_frames_sent` | Counter | Successfully delivered audio frames |
-| `nodelink_frames_expected` | Counter | Frames expected (3000/min per player) |
-| `nodelink_frames_nulled` | Counter | Empty frames sent |
+| `nodelink_frames_sent` | Gauge | Audio frames sent in the reported stats |
+| `nodelink_frames_expected` | Gauge | Expected audio frames in the reported stats |
+| `nodelink_frames_nulled` | Gauge | Empty frames in the reported stats |
 | `nodelink_frames_deficit` | Gauge | Difference between expected and sent |
 
 <Callout type="warn">
-Keep deficit near 0 for smooth audio. Spikes indicate stuttering.
+Compare deficit and nulled frames with active player count before setting thresholds. Frame stats are gauges, not monotonic counters: they can fall when players stop or stats reset. Do not apply `rate()` to these gauges.
 </Callout>
 
 ---
@@ -5000,13 +5029,13 @@ groups:
         annotations:
           summary: "Audio quality degraded"
 
-      - alert: FrequentNulledFrames
-        expr: rate(nodelink_frames_nulled[5m]) > 5
+      - alert: SustainedNulledFrames
+        expr: nodelink_frames_nulled > 5
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: "High nulled frame rate"
+          summary: "Nulled frame gauge remains above the example threshold"
 ```
 
 ### Performance Issues
@@ -5036,7 +5065,7 @@ Event loop lag above 100ms causes audio stuttering and API slowdowns.
 
 ## Pro Tips
 
-Frame deficit should stay within ±50. Large spikes need immediate investigation.
+Use the alert thresholds as starting examples, not universal limits. Establish a baseline at your typical player count and investigate persistent deviations.
 
 External memory grows with active players. Each player holds decoded audio buffers, this is normal behavior.
 
@@ -5046,8 +5075,8 @@ Event loop lag spikes indicate blocking code. Use Node.js profiler to find synch
 
 Use recording rules to pre-aggregate expensive queries:
 ```yaml
-- record: nodelink:frame_delivery_rate
-  expr: rate(nodelink_frames_sent[5m])
+- record: nodelink:frame_deficit_max_5m
+  expr: max_over_time(nodelink_frames_deficit[5m])
 ```
 
 <Callout type="info">

@@ -1,6 +1,6 @@
 ---
 title: Minimum Client Requirements
-description: The minimum NodeLink features a client must implement to be considered officially compatible.
+description: The Lavalink v4 protocol baseline and the client-side work needed for NodeLink extensions.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -9,31 +9,34 @@ import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 # Minimum Client Requirements
 
-<Callout type="info" title="Abstract">
-  This page defines the minimum client-side features required to be considered
-  officially compatible with NodeLink. It focuses only on endpoints, WebSocket
-  flows, and payload extensions that a client must implement. Administrative and
-  monitoring concerns are intentionally excluded.
+<Callout type="info" title="Protocol support and extension support are separate">
+  A client can implement standard Lavalink v4 playback without implementing
+  every NodeLink extension. Use the checklist below for the extensions you
+  intend to expose. Server administration and monitoring are out of scope.
 </Callout>
 
 ---
 
-## Introduction
+## Lavalink v4 Protocol Baseline
 
-NodeLink is compatible with the Lavalink v4 API, but it adds client-facing
-features that go beyond the standard specification. A client that wants to be
-considered an official NodeLink client must implement the minimum set below.
-These items are not server-only toggles: they require client logic.
+Implement the [standard session and player API](/docs/api/rest) and
+[WebSocket flow](/docs/api/websocket) for playback. Test the client against
+the NodeLink build you plan to run.
 
-## Method
+### Update Player Extras
 
-The list is derived from the NodeLink server implementation and limited to
-differences that require explicit client support. Items that are operational,
-administrative, or monitoring-oriented are excluded from the minimum.
+For a DAVE-capable Discord voice connection, include `channelId` inside
+`voice` when sending an Update Player request, alongside the voice token,
+endpoint, and session ID. Send the new channel ID when the bot moves to a
+different voice channel. This field is part of the
+[Lavalink voice payload](https://lavalink.dev/api/rest#voice-state), not a
+NodeLink-only extension. Alternate audio track selection is separate.
 
-## Results
+## NodeLink Extension Checklist
 
-### Minimum Feature Set
+For each extension you support, implement the listed requests and events.
+Check the selected server build and its configuration before exposing a
+feature to users.
 
 <Cards>
   <Card title="Audio Mixer" href="#audio-mixer">
@@ -51,9 +54,6 @@ administrative, or monitoring-oriented are excluded from the minimum.
   <Card title="Voice Receive" href="#voice-receive">
     Dedicated WS stream for voice frames.
   </Card>
-  <Card title="Update Player Extras" href="#update-player-extras">
-    channelId and audioTrackId support.
-  </Card>
   <Card title="Search Prefixes" href="#search-prefixes">
     Additional search prefixes beyond Lavalink.
   </Card>
@@ -66,8 +66,9 @@ administrative, or monitoring-oriented are excluded from the minimum.
 
 ### Audio Mixer
 
-**Minimum support**
-- REST: `POST/GET/PATCH/DELETE /v4/sessions/:sessionId/players/:guildId/mix`
+**For this integration**
+- List or create: `GET /v4/sessions/:sessionId/players/:guildId/mix`, `POST` on the same path.
+- Update or remove a layer: `PATCH /v4/sessions/:sessionId/players/:guildId/mix/:mixId`, `DELETE` on the same path.
 - WS events: `MixStartedEvent`, `MixEndedEvent`
 
 <Accordions>
@@ -80,7 +81,7 @@ administrative, or monitoring-oriented are excluded from the minimum.
 
 ### Lyrics
 
-**Minimum support**
+**For this integration**
 - REST: `GET /v4/loadlyrics`
 
 <Accordions>
@@ -92,7 +93,7 @@ administrative, or monitoring-oriented are excluded from the minimum.
 
 ### Chapters
 
-**Minimum support**
+**For this integration**
 - REST: `GET /v4/loadchapters`
 
 <Accordions>
@@ -104,7 +105,7 @@ administrative, or monitoring-oriented are excluded from the minimum.
 
 ### Extra Filters
 
-**Minimum support**
+**For this integration**
 - Filters: `echo`, `chorus`, `compressor`, `highpass`, `phaser`, `spatial`
 
 <Accordions>
@@ -116,7 +117,7 @@ administrative, or monitoring-oriented are excluded from the minimum.
 
 ### Voice Receive
 
-**Minimum support**
+**For this integration**
 - WS: `/v4/websocket/voice/:guildId`
 
 <Accordions>
@@ -126,21 +127,9 @@ administrative, or monitoring-oriented are excluded from the minimum.
   </Accordion>
 </Accordions>
 
-### Update Player Extras
-
-**Minimum support**
-- `voice.channelId` in Update Player payloads
-
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    NodeLink extends the Update Player schema. Clients must pass and preserve
-    `voice.channelId` for DAVE stability during voice connections.
-  </Accordion>
-</Accordions>
-
 ### Search Prefixes
 
-**Minimum support**
+**For this integration**
 - Additional prefixes: `admsearch`, `amsearch`, `audiomack`, `bcsearch`,
   `bilibili`, `dzsearch`, `flowery`, `ftts`, `gaanasearch`, `gdsearch`, `gtts`, `jssearch`,
   `lfsearch`, `mcsearch`, `ncsearch`, `nicovideo`, `pdsearch`, `shsearch`,
@@ -155,23 +144,12 @@ administrative, or monitoring-oriented are excluded from the minimum.
 
 ---
 
-## Optional (Not Required for Official Compatibility)
-
-These features are available in NodeLink but are not part of the minimum
-compatibility bar for clients:
-
-- `/v4/connection` (connection metrics endpoint used for diagnostics)
-- `/v4/encodedtracks` (batch track encoding helper)
-- `search:` unified search prefix for `/v4/loadtracks`
-- `:playlist:` type modifier in search prefixes (example: `scsearch:playlist:lofi`)
-- `track.audioTrackId` in Update Player payloads (optional; defaults to original
-  audio unless the client selects an alternate YouTube auto-dubbed track)
-
----
-
 ### SponsorBlock
 
-**Minimum support**
+SponsorBlock is not required for standard playback. NodeLink ships with it
+disabled by default; enable it on the server before testing this integration.
+
+**For this integration**
 - REST: `GET/PATCH/POST/DELETE /v4/sessions/:sessionId/players/:guildId/sponsorblock`
 - WS events: `SponsorBlockSegmentsLoadedEvent`, `SponsorBlockSegmentSkippedEvent`
 
@@ -185,7 +163,24 @@ compatibility bar for clients:
 
 ---
 
-## Conclusion
+## Additional Capabilities
 
-If a client implements the eight minimum areas above, it can be marked as an
-official NodeLink-compatible client in the README feature matrix.
+These features are not needed for standard playback:
+
+- `/v4/connection` (connection metrics endpoint used for diagnostics)
+- `/v4/encodedtracks` (batch track encoding helper)
+- `search:` unified search prefix for `/v4/loadtracks`
+- Search type modifiers, such as `ytsearch:playlist:lofi` and the SoundCloud-specific
+  `scsearch:playlists:lofi`
+- `track.audioTrackId` in Update Player payloads (optional; defaults to original
+  audio unless the client selects an alternate YouTube auto-dubbed track)
+
+---
+
+## Verify Compatibility on the Versions You Ship
+
+Record the exact client and server versions you test. Confirm initial voice
+join, a voice channel move, basic playback, and each extension you expose.
+The [upstream README's client matrix](https://github.com/PerformanC/NodeLink/blob/dev/README.md#will-my-client-work-with-nodelink)
+contains historical notes, not current compatibility results. This checklist
+does not grant a listing or an official designation.
