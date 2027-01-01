@@ -1,18 +1,20 @@
 ---
 title: Minimum Client Requirements
-description: The Lavalink v4 protocol baseline and the client-side work needed for NodeLink extensions.
+description: What a client needs to play audio on NodeLink, earn the NodeLink Features tag, and get listed in the client matrix.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
 
 # Minimum Client Requirements
 
-<Callout type="info" title="Protocol support and extension support are separate">
-  A client can implement standard Lavalink v4 playback without implementing
-  every NodeLink extension. Use the checklist below for the extensions you
-  intend to expose. Server administration and monitoring are out of scope.
+<Callout type="info" title="Basic playback and NodeLink features are separate">
+  If you just want to play music, the normal Lavalink v4 stuff is enough (just
+  remember to send `voice.channelId` too). To show up as **`NodeLink Features? =
+  Yes`** in the client list, your client needs all seven core extensions below.
 </Callout>
 
 ---
@@ -20,167 +22,176 @@ import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 ## Lavalink v4 Protocol Baseline
 
 Implement the [standard session and player API](/docs/api/rest) and
-[WebSocket flow](/docs/api/websocket) for playback. Test the client against
-the NodeLink build you plan to run.
+[WebSocket flow](/docs/api/websocket) for playback, and test your client
+against the NodeLink release you plan to run.
 
-### Update Player Extras
+<Callout type="warn" title="Don't forget voice.channelId (DAVE)">
+  For DAVE-capable Discord voice connections, include `channelId` inside `voice`
+  whenever you send an Update Player request — alongside `token`, `endpoint`,
+  and `sessionId`. Send the new `channelId` again when the bot moves to another
+  voice channel. This is part of the
+  [Lavalink voice payload](https://lavalink.dev/api/rest#voice-state), not a
+  NodeLink-only extension.
+</Callout>
 
-For a DAVE-capable Discord voice connection, include `channelId` inside
-`voice` when sending an Update Player request, alongside the voice token,
-endpoint, and session ID. Send the new channel ID when the bot moves to a
-different voice channel. This field is part of the
-[Lavalink voice payload](https://lavalink.dev/api/rest#voice-state), not a
-NodeLink-only extension. Alternate audio track selection is separate.
+---
 
 ## NodeLink Extension Checklist
 
-For each extension you support, implement the listed requests and events.
-Check the selected server build and its configuration before exposing a
-feature to users.
+If you want your client to show up as **`NodeLink Features? = Yes`** in the
+client list, it needs all seven of these. Everything under **Optional Extras**
+is up to you.
 
 <Cards>
   <Card title="Audio Mixer" href="#audio-mixer">
-    REST endpoints and WS events for layered audio playback.
+    Layer extra audio on top of what's already playing.
   </Card>
   <Card title="Lyrics" href="#lyrics">
-    Load synced or plain lyrics via /v4/loadlyrics.
+    Pull synced or plain lyrics with /v4/loadlyrics.
   </Card>
   <Card title="Chapters" href="#chapters">
-    Load video chapters via /v4/loadchapters.
+    Load track chapters via /v4/loadchapters.
   </Card>
   <Card title="Extra Filters" href="#extra-filters">
-    Filters not present in Lavalink.
+    All 10 extra filters beyond Lavalink.
   </Card>
   <Card title="Voice Receive" href="#voice-receive">
-    Dedicated WS stream for voice frames.
+    Get audio coming from the voice channel.
   </Card>
   <Card title="Search Prefixes" href="#search-prefixes">
-    Additional search prefixes beyond Lavalink.
+    Let NodeLink's extra search prefixes through.
   </Card>
   <Card title="SponsorBlock" href="#sponsorblock">
-    REST endpoints and WS events for automatic segment skipping.
+    Handle sponsor segments and skip events.
   </Card>
 </Cards>
 
----
+<Tabs items={['Core 7 (Required for Yes)', 'Optional Extras']}>
+  <Tab value="Core 7 (Required for Yes)">
+    <Accordions type="multiple">
+      <Accordion title="Audio Mixer" id="audio-mixer">
+        For layering extra audio on top of what's already playing.
 
-### Audio Mixer
+        - **List or create:** `GET /v4/sessions/:sessionId/players/:guildId/mix`, `POST` on the same path
+        - **Update or remove:** `PATCH /v4/sessions/:sessionId/players/:guildId/mix/:mixId`, `DELETE` on the same path
+        - **WS events:** `MixStartedEvent`, `MixEndedEvent`
+      </Accordion>
 
-**For this integration**
-- List or create: `GET /v4/sessions/:sessionId/players/:guildId/mix`, `POST` on the same path.
-- Update or remove a layer: `PATCH /v4/sessions/:sessionId/players/:guildId/mix/:mixId`, `DELETE` on the same path.
-- WS events: `MixStartedEvent`, `MixEndedEvent`
+      <Accordion title="Lyrics" id="lyrics">
+        So people can pull the lyrics of a track.
 
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    The mixer introduces new endpoints and event types. Clients must provide
-    methods to create, manage, and remove layers, plus handle mix lifecycle
-    events from the WebSocket.
-  </Accordion>
-</Accordions>
+        - **REST:** `GET /v4/loadlyrics`
+      </Accordion>
 
-### Lyrics
+      <Accordion title="Chapters" id="chapters">
+        Same idea as lyrics, but for the track's chapters.
 
-**For this integration**
-- REST: `GET /v4/loadlyrics`
+        - **REST:** `GET /v4/loadchapters`
+      </Accordion>
 
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    Lyrics are retrieved through a NodeLink-specific endpoint. Clients must
-    implement this call and handle the response format.
-  </Accordion>
-</Accordions>
+      <Accordion title="Extra Filters" id="extra-filters">
+        Your client should expose these filters and avoid rejecting filter keys it doesn't know about.
 
-### Chapters
+        - **Filters:** `echo`, `chorus`, `compressor`, `highpass`, `phaser`, `spatial`, `reverb`, `flanger`, `phonograph`, `tesseract`
+      </Accordion>
 
-**For this integration**
-- REST: `GET /v4/loadchapters`
+      <Accordion title="Voice Receive" id="voice-receive">
+        To get audio coming from the voice channel.
 
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    Chapters require a NodeLink-specific endpoint. Clients must implement the
-    request and expose the chapter data to users.
-  </Accordion>
-</Accordions>
+        - **WS:** `/v4/websocket/voice/:guildId`
+      </Accordion>
 
-### Extra Filters
+      <Accordion title="Search Prefixes" id="search-prefixes">
+        Basically don't block the extra prefixes NodeLink has — just let them through.
 
-**For this integration**
-- Filters: `echo`, `chorus`, `compressor`, `highpass`, `phaser`, `spatial`
+        - **Prefixes:** `admsearch`, `amsearch`, `audiomack`, `bcsearch`, `bilibili`, `dzsearch`, `flowery`, `ftts`, `gaanasearch`, `gdsearch`, `gtts`, `jssearch`, `lfsearch`, `mcsearch`, `ncsearch`, `nicovideo`, `pdsearch`, `shsearch`, `speak`, `spsearch`, `szsearch`, `tdsearch`, `vksearch`
+      </Accordion>
 
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    These filters extend the Lavalink filter schema. Clients must allow these
-    filter objects in the update payload and avoid rejecting unknown keys.
-  </Accordion>
-</Accordions>
+      <Accordion title="SponsorBlock" id="sponsorblock">
+        For handling those sponsor segments. NodeLink ships with SponsorBlock disabled by default, so turn it on when testing.
 
-### Voice Receive
+        - **REST:** `GET/PATCH/POST/DELETE /v4/sessions/:sessionId/players/:guildId/sponsorblock`
+        - **WS events:** `SponsorBlockSegmentsLoadedEvent`, `SponsorBlockSegmentSkippedEvent`
+      </Accordion>
+    </Accordions>
+  </Tab>
 
-**For this integration**
-- WS: `/v4/websocket/voice/:guildId`
+  <Tab value="Optional Extras">
+    None of this is required — not for normal playback and not for the
+    `NodeLink Features? = Yes` tag either. Just add whatever makes sense for
+    your client.
 
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    Voice Receive uses a second WebSocket stream. Clients must handle the
-    binary frame format and reconnect logic for this channel.
-  </Accordion>
-</Accordions>
-
-### Search Prefixes
-
-**For this integration**
-- Additional prefixes: `admsearch`, `amsearch`, `audiomack`, `bcsearch`,
-  `bilibili`, `dzsearch`, `flowery`, `ftts`, `gaanasearch`, `gdsearch`, `gtts`, `jssearch`,
-  `lfsearch`, `mcsearch`, `ncsearch`, `nicovideo`, `pdsearch`, `shsearch`,
-  `speak`, `spsearch`, `szsearch`, `tdsearch`, `vksearch`
-
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    These prefixes are resolved by NodeLink sources. Clients must allow them
-    as valid search identifiers and not block them as invalid inputs.
-  </Accordion>
-</Accordions>
+    - `GET /v4/meaning` — gives you info about what a track means
+    - Live lyrics — subscribe and unsubscribe with `POST/DELETE /v4/sessions/:sessionId/players/:guildId/lyrics/subscribe`
+    - `/v4/connection` — connection metrics, handy when you're debugging
+    - `/v4/encodedtracks` — encodes a bunch of tracks at once
+    - `/v4/loadstream` and `/v4/trackstream` — if you want the stream directly
+    - Player groups inside a session (`/v4/sessions/:sessionId/groups`)
+    - `search:` — a single search prefix that works on `/v4/loadtracks`
+    - Search type modifiers, like `ytsearch:playlist:lofi` or `scsearch:playlists:lofi`
+    - `track.audioTrackId` in Update Player — if you don't send it you get the original audio
+  </Tab>
+</Tabs>
 
 ---
 
-### SponsorBlock
+## Getting Listed in the Client Matrix
 
-SponsorBlock is not required for standard playback. NodeLink ships with it
-disabled by default; enable it on the server before testing this integration.
+<Callout type="warn" title="Technical boxes aren't the whole story">
+  Just ticking all the technical boxes doesn't mean you're in. We want the list
+  to actually help people pick a client, not become a giant wall of forks that
+  all look the same — and this goes for new PRs and for clients that are already
+  there.
+</Callout>
 
-**For this integration**
-- REST: `GET/PATCH/POST/DELETE /v4/sessions/:sessionId/players/:guildId/sponsorblock`
-- WS events: `SponsorBlockSegmentsLoadedEvent`, `SponsorBlockSegmentSkippedEvent`
+<Cards>
+  <Card title="Write your own thing">
+    It's totally fine to get ideas from other projects — that's open source, and
+    clients end up sharing protocol stuff anyway. Still, there's a difference
+    between being inspired and building on top of someone else's structure or
+    code, so straight forks and rebrands won't be listed.
+  </Card>
+  <Card title="Be clear about license and credit">
+    Your repo needs an open source license. If you use someone's code, design,
+    or a dependency, follow their license and give credit the way it asks
+    (OSL-3.0, GPL/AGPL, Apache-2.0, MIT, and so on).
+  </Card>
+  <Card title="Bring something different">
+    There should be a reason to pick your client — maybe it's another language
+    or runtime, a different API style, or it just does some features better.
+  </Card>
+  <Card title="Keep it alive">
+    The repo has to be public, maintained, and tested on the current NodeLink
+    release: joining voice, moving between channels with `channelId`, playing
+    audio, and whatever extensions you say you support.
+  </Card>
+</Cards>
 
-<Accordions>
-  <Accordion title="Why it matters for clients">
-    SponsorBlock introduces new REST endpoints for reading and managing per-player
-    segment state, plus two new WebSocket events. Clients must implement the REST
-    calls and handle the events to provide full SponsorBlock integration.
-  </Accordion>
-</Accordions>
+We check the list every now and then, so an entry can get updated or removed if
+the repo goes offline, stops being maintained, or doesn't fit these rules
+anymore.
 
 ---
 
-## Additional Capabilities
+## Before Opening a PR
 
-These features are not needed for standard playback:
+<Steps>
+  <Step>
+    ### Test on the current NodeLink build
+    Record the exact client and NodeLink versions you tested, and confirm voice
+    join, channel move (with `channelId`), and normal playback.
+  </Step>
+  <Step>
+    ### Verify every extension you claim
+    If you're asking for `NodeLink Features? = Yes`, double-check all seven
+    core extensions above (turn on SponsorBlock in `config.ts` to test it).
+  </Step>
+  <Step>
+    ### Double-check license, credit, and repo health
+    Make sure the repository is public, has an open-source license, and clearly
+    credits any code or dependencies it relies on.
+  </Step>
+</Steps>
 
-- `/v4/connection` (connection metrics endpoint used for diagnostics)
-- `/v4/encodedtracks` (batch track encoding helper)
-- `search:` unified search prefix for `/v4/loadtracks`
-- Search type modifiers, such as `ytsearch:playlist:lofi` and the SoundCloud-specific
-  `scsearch:playlists:lofi`
-- `track.audioTrackId` in Update Player payloads (optional; defaults to original
-  audio unless the client selects an alternate YouTube auto-dubbed track)
-
----
-
-## Verify Compatibility on the Versions You Ship
-
-Record the exact client and server versions you test. Confirm initial voice
-join, a voice channel move, basic playback, and each extension you expose.
-The [upstream README's client matrix](https://github.com/PerformanC/NodeLink/blob/dev/README.md#will-my-client-work-with-nodelink)
-contains historical notes, not current compatibility results. This checklist
-does not grant a listing or an official designation.
+See the [client matrix in the NodeLink README](https://github.com/PerformanC/NodeLink/blob/dev/README.md#will-my-client-work-with-nodelink)
+for the current list of clients.
